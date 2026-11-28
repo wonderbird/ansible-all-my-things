@@ -214,8 +214,8 @@ Some checks run in CI but not in `fast-gates.sh`:
 - The Fast Gates workflow runs the init_dev acceptance test, because it needs
   the network and minutes of run time (see [Acceptance Tests](#acceptance-tests)).
 - The [Pinning Lint workflow](../../../.github/workflows/pinning-lint.yml) runs
-  the zizmor scan of the workflows, through a GitHub Action that a local script
-  cannot run.
+  the zizmor scan of the workflows when a workflow file or the zizmor
+  configuration changes. `fast-gates.sh` does not run zizmor.
 
 ### Unit Tests
 
