@@ -140,8 +140,9 @@ tests run.
 
 Two hand-kept lists of the same gates drift apart: a gate added to only one of
 them is missing from the other, and a commit that passes locally fails in CI.
-No file therefore lists a gate by hand. pytest discovery is the only list, and
-both developers and CI run it through `fast-gates.sh`. Adding a test module
+No file therefore lists a gate by hand. pytest discovery lists the tests, the
+pre-commit configuration lists the lint hooks, and both developers and CI run
+the tests through `fast-gates.sh`. Adding a test module
 adds a gate, locally and in CI. The workflow runs no gate in a step of its own:
 a new gate belongs in pytest or in the pre-commit hooks.
 
@@ -160,7 +161,8 @@ and in CI:
 
 [`gate_discovery.py`](../../../scripts/gate-discovery/gate_discovery.py)
 implements the guards, except "Nothing collected", which is pytest's own exit
-status. Its docstrings name the forms each guard does not follow.
+status. The docstrings of the orphan and uncollected-file guards name the
+forms those guards do not follow.
 [`test_gate_discovery.py`](../../../scripts/gate-discovery/test_gate_discovery.py)
 runs each guard on a temporary tree that holds the miss it catches, and on the
 real tree, where it must find nothing.
