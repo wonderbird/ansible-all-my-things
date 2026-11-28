@@ -7,7 +7,8 @@ pytest discovery is the only list of fast gates, so every
 These tests run the real `ansible-playbook` for about two minutes, yet a plain
 `pytest` collects them. That is an accepted exception to the rule that such
 tests live in `acceptance_*.py`: the harnesses are per-commit gates, need no
-network and touch only temporary directories (ADR-008).
+network and touch only temporary directories (see Fast Gates in
+docs/architecture/concepts/testing.md).
 
 Fast developer path: `pytest scripts/init_dev`, or
 `pytest -k 'not VersionUpdateHarness'` to skip this class.
