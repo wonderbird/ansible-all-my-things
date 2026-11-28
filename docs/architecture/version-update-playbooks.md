@@ -112,7 +112,7 @@ by its file name, together with a syntax check of the playbook and a
 network-free run of the real task files over a fixture registry; tests fail
 when a harness escapes that discovery
 ([ADR-008](decisions/008-pytest-discovers-fast-gates.md)).
-`scripts/ci-local.sh` runs them before a push, and CI runs the same script.
+`scripts/fast-gates.sh` runs them before a push, and CI runs the same script.
 Neither runs the playbook against real upstreams, so a change can pass every
 gate and still fail against one.
 

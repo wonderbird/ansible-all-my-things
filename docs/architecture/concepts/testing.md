@@ -127,7 +127,7 @@ version-update harness playbooks and the syntax check of the version-update
 playbook, and fail when a harness or a test file escapes discovery.
 [ADR-008](../decisions/008-pytest-discovers-fast-gates.md) records why.
 
-[`scripts/ci-local.sh`](../../../scripts/ci-local.sh) runs that pytest run
+[`scripts/fast-gates.sh`](../../../scripts/fast-gates.sh) runs that pytest run
 before a push; its header names what it needs. Because the harnesses run the
 real `ansible-playbook` for minutes, run `pytest scripts/init_dev` or
 `pytest -k 'not VersionUpdateHarness'` while developing.
@@ -162,7 +162,7 @@ to run it.
 ### Continuous Integration
 
 The workflow [`init-dev.yml`](../../../.github/workflows/init-dev.yml) runs
-the pre-commit hooks (ruff), the fast gates through `scripts/ci-local.sh`,
+the pre-commit hooks (ruff), the fast gates through `scripts/fast-gates.sh`,
 and the init_dev acceptance test. Before the tests, the playbook
 [`ci_prerequisites.yml`](../../../scripts/init_dev/ci_prerequisites.yml)
 applies the repository's own roles to the runner. CI therefore uses the tool

@@ -21,7 +21,7 @@ reads and writes, facts, asserts); `community.general.version_sort` (already in
 `requirements.yml`)
 **Storage**: Local filesystem — role `defaults/main.yml` files modified in-place
 **Testing**: localhost harnesses under `playbooks/update-versions/tests/`, run as
-pytest test cases by `scripts/ci-local.sh` locally and in CI; no Molecule
+pytest test cases by `scripts/fast-gates.sh` locally and in CI; no Molecule
 scenario (the playbook runs on localhost, not managed hosts)
 **Target Platform**: Control node (localhost, Linux)
 **Project Type**: Ansible maintenance playbooks

@@ -113,7 +113,7 @@ def collect_test_files(repo_root):
     """Return the absolute paths of the test files a plain `pytest` collects.
 
     Runs pytest from `repo_root` without a path argument, so it sees what a
-    plain run, and therefore `scripts/ci-local.sh`, sees. `PYTEST_ADDOPTS` is
+    plain run, and therefore `scripts/fast-gates.sh`, sees. `PYTEST_ADDOPTS` is
     dropped so a developer's options cannot change the set.
     """
     # Ask pytest for its collected node IDs.

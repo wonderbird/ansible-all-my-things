@@ -96,7 +96,7 @@ kind of upstream source or a new rule; it does not enumerate the tracked tools.
 ```bash
 ANSIBLE_CONFIG=playbooks/update-versions/tests/ansible.cfg \
   ansible-playbook playbooks/update-versions/tests/test-tool-registry.yml
-./scripts/ci-local.sh
+./scripts/fast-gates.sh
 ```
 
 The first validates the registry, including the new entry. The second runs

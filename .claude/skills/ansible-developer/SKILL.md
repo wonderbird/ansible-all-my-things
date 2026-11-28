@@ -117,12 +117,12 @@ stdin from `/dev/null`, stdout and stderr to a file. Working form:
 
 ```bash
 log=$(mktemp)
-bash scripts/ci-local.sh </dev/null >"$log" 2>&1; echo EXIT=$?; tail -n 20 "$log"
+bash scripts/fast-gates.sh </dev/null >"$log" 2>&1; echo EXIT=$?; tail -n 20 "$log"
 ```
 
 A fresh agent VM has no `ansible-playbook` on `PATH`. Create the repository's
 gitignored `.venv` from `requirements.txt`, which lists `ansible-core` and
-pytest, then put `.venv/bin` on `PATH`: `scripts/ci-local.sh` runs `python3`
+pytest, then put `.venv/bin` on `PATH`: `scripts/fast-gates.sh` runs `python3`
 from `PATH` and fails with a fix hint when it lacks pytest or PyYAML, or when
 direnv or git is missing.
 

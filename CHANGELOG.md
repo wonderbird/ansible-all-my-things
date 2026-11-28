@@ -54,10 +54,12 @@ Changelog](https://keepachangelog.com/en/2.0.0/), and this project adheres to
   only after removing `/usr/local/bin/node` and re-running the role.
 - **Breaking:** The `android_studio` role reads its checksum pin from
   `android_cmdlinetools_sha256`. Rename host overrides of `android_cmdlinetools_sha1`.
-- `scripts/ci-local.sh` runs every fast gate that CI runs, and fails when a
+- `scripts/fast-gates.sh` runs every fast gate that CI runs, and fails when a
   test or version-update harness escapes pytest discovery.
-- **Breaking:** `scripts/ci-local.sh` needs the repository's `.venv/bin` on
+- **Breaking:** `scripts/fast-gates.sh` needs the repository's `.venv/bin` on
   `PATH`, plus direnv and git. Put `.venv/bin` first on `PATH` before running it.
+- **Breaking:** `scripts/ci-local.sh` is now `scripts/fast-gates.sh`; update
+  scripts and aliases that call it.
 - Molecule CI runs every scenario weekly and on each change, except changes
   that touch only files on its skip list.
 
