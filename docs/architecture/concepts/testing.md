@@ -247,8 +247,9 @@ to run it.
 ### Continuous Integration
 
 The workflow [`fast-gates.yml`](../../../.github/workflows/fast-gates.yml) runs
-the fast gates through `scripts/fast-gates.sh`, and the checks listed in
-[What Runs Only in CI](#what-runs-only-in-ci). Before the tests, the playbook
+the fast gates through `scripts/fast-gates.sh`, the pre-commit hooks and the
+init_dev acceptance test, as [What Runs Only in CI](#what-runs-only-in-ci)
+explains. Before the tests, the playbook
 [`ci_prerequisites.yml`](../../../scripts/init_dev/ci_prerequisites.yml)
 applies the repository's own roles to the runner. CI therefore uses the tool
 versions of the development VMs, and it also exercises those roles on a real
