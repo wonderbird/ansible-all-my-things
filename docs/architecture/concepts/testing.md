@@ -161,7 +161,7 @@ to run it.
 
 ### Continuous Integration
 
-The workflow [`init-dev.yml`](../../../.github/workflows/init-dev.yml) runs
+The workflow [`fast-gates.yml`](../../../.github/workflows/fast-gates.yml) runs
 the pre-commit hooks (ruff), the fast gates through `scripts/fast-gates.sh`,
 and the init_dev acceptance test. Before the tests, the playbook
 [`ci_prerequisites.yml`](../../../scripts/init_dev/ci_prerequisites.yml)
