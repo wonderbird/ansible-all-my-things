@@ -52,19 +52,21 @@ for tool in direnv git; do
   fi
 done
 
-if [ -z "${GH_TOKEN:-}" ] && command -v gh >/dev/null; then
-  GH_TOKEN=$(gh auth token 2>/dev/null) || GH_TOKEN=""
+# Only zizmor needs the token, so only pre-commit gets one taken from gh.
+token="${GH_TOKEN:-}"
+if [ -z "$token" ] && command -v gh >/dev/null; then
+  token=$(gh auth token 2>/dev/null) || token=""
 fi
-if [ -n "${GH_TOKEN:-}" ]; then
-  export GH_TOKEN
-else
+if [ -z "$token" ]; then
   echo "fast-gates: WARNING: no GitHub token, so zizmor skips the check of" \
        "the version comments of action pins. Set GH_TOKEN, or run" \
        "gh auth login." >&2
 fi
 
 echo "== python3 -m pre_commit run --all-files"
-python3 -m pre_commit run --all-files --show-diff-on-failure
+# zizmor rejects an empty GH_TOKEN, so pass the variable only with a value.
+env -u GH_TOKEN ${token:+"GH_TOKEN=$token"} \
+  python3 -m pre_commit run --all-files --show-diff-on-failure
 echo "== python3 -m pytest"
 python3 -m pytest
 echo "== fast-gates: all gates passed"
