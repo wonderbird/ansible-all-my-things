@@ -1,20 +1,26 @@
 #!/usr/bin/env bash
 # Run every fast gate a commit must pass, locally and in CI.
 #
-# pytest is the gate list: pytest.ini makes a plain run collect every test
-# under scripts/, and the tests in scripts/gate-discovery/ run each
-# version-update harness and the syntax check of the version-update playbook.
-# Tests also fail when a harness or a test file escapes discovery. CI runs
-# this script and names no test of its own.
+# Two runners discover the gates, so no file lists them by hand:
+# - pre-commit runs the lint hooks of .pre-commit-config.yaml on every tracked
+#   file, also on changes that are not staged. A hook that fixes a file, such
+#   as ruff-format, rewrites it in place and fails; review and stage the fix.
+# - pytest: pytest.ini makes a plain run collect every test under scripts/,
+#   and the tests in scripts/gate-discovery/ run each version-update harness
+#   and the syntax check of the version-update playbook. Tests also fail when
+#   a harness or a test file escapes discovery, or when a workflow step runs a
+#   gate itself instead of through this script.
+# The Fast Gates workflow (.github/workflows/fast-gates.yml) runs this script
+# and names no gate of its own.
 #
-# CI also runs checks this script does not: the pre-commit hooks (they also
-# run as the git pre-commit hook), the init_dev acceptance test (it needs the
-# network and minutes, so it runs only in CI) and the zizmor workflow scan.
-# Neither runs the version-update playbook against real upstreams, so a
-# commit can pass every gate and still fail against one.
+# CI also runs checks this script does not: the init_dev acceptance test (it
+# needs the network and minutes, so it runs only in CI) and the zizmor
+# workflow scan. Neither runs the version-update playbook against real
+# upstreams, so a commit can pass every gate and still fail against one.
 #
 # Needs python3 with the packages of requirements.txt (put the repository's
-# .venv/bin on PATH), and direnv and git, which the init_dev tests run.
+# .venv/bin on PATH), and direnv and git, which the init_dev tests run. The
+# first pre-commit run downloads the hooks, so it needs the network.
 #
 # Usage, from the repository root:
 #   ./scripts/fast-gates.sh
@@ -27,9 +33,10 @@ cd "$(dirname "$0")/.."
 
 # Check every tool first: pytest would otherwise stop on an import error or a
 # missing executable that does not say how to fix it.
-if ! python3 -c 'import pytest, yaml' 2>/dev/null; then
-  echo "fast-gates: python3 lacks pytest or PyYAML. Put the repository's" \
-       ".venv/bin on PATH, or run: python3 -m pip install -r requirements.txt" >&2
+if ! python3 -c 'import pre_commit, pytest, yaml' 2>/dev/null; then
+  echo "fast-gates: python3 lacks pre-commit, pytest or PyYAML. Put the" \
+       "repository's .venv/bin on PATH, or run:" \
+       "python3 -m pip install -r requirements.txt" >&2
   exit 1
 fi
 for tool in direnv git; do
@@ -40,6 +47,8 @@ for tool in direnv git; do
   fi
 done
 
+echo "== python3 -m pre_commit run --all-files"
+python3 -m pre_commit run --all-files --show-diff-on-failure
 echo "== python3 -m pytest"
 python3 -m pytest
 echo "== fast-gates: all gates passed"

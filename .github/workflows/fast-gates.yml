@@ -6,11 +6,13 @@ name: Fast Gates
 # scripts/init_dev, the script that initializes a fresh clone.
 #
 # The job provisions the runner with the repository's own roles, so the
-# tests use the tool versions of the development VMs. Then it runs the
-# pre-commit hooks (ruff), scripts/fast-gates.sh, which runs every test that
-# pytest discovers, and the init_dev acceptance test, which runs init_dev
-# twice on a copy of the checkout. Gates belong in pytest or pre-commit, not
-# in a step of their own here, so that fast-gates.sh runs them locally too.
+# tests use the tool versions of the development VMs. Then it runs
+# scripts/fast-gates.sh, which runs the pre-commit hooks on all files and
+# every test that pytest discovers, and the init_dev acceptance test, which
+# runs init_dev twice on a copy of the checkout. Gates belong in pytest or
+# pre-commit, not in a step of their own here, so that fast-gates.sh runs
+# them locally too; a test in scripts/gate-discovery/ fails on such a step
+# unless WORKFLOW_GATE_EXCEPTIONS in gate_discovery.py names it.
 #
 # The root ansible.cfg runs a vault password script that fails without
 # ANSIBLE_VAULT_PASSWORD. No step reads a vault secret, so a placeholder
@@ -46,9 +48,6 @@ jobs:
 
       - name: Install Python dependencies
         run: pip install -r requirements.txt
-
-      - name: Run the pre-commit hooks on all files
-        run: pre-commit run --all-files --show-diff-on-failure
 
       - name: Install Ansible collections
         run: ansible-galaxy collection install -r requirements.yml
