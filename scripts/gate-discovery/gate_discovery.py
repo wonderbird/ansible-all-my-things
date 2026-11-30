@@ -36,11 +36,11 @@ _INCLUDE_KEYS = (
 _TEMPLATE_EXPRESSION = re.compile(r"\{\{(.*?)\}\}")
 _DOTTED_VARIABLE = re.compile(r"\s*[A-Za-z_]\w*\.([A-Za-z_]\w*)\s*")
 
-# A tool name counts only as a word of its own, so `pytest-watcher` or a path
-# such as `scripts/fast-gates.sh` does not match.
+# A tool name counts only as a word of its own, so `pytest-watcher`,
+# `pytest.ini` or `.pre-commit-config.yaml` does not match.
 _GATE_TOOL = re.compile(
     r"(?<![\w-])(pytest|pre-commit|pre_commit|ruff|ansible-lint|"
-    r"ansible-playbook|zizmor)(?![\w-])"
+    r"ansible-playbook|zizmor)(?![\w.-])"
 )
 _GATE_ACTIONS = {
     "pre-commit/action": "pre-commit",
@@ -50,16 +50,26 @@ _GATE_ACTIONS = {
 }
 
 WORKFLOW_GATE_EXCEPTIONS = {
-    ("fast-gates.yml", "Provision the runner with the init_dev prerequisites"): (
+    (
+        "fast-gates.yml",
+        "fast-gates",
+        "Provision the runner with the init_dev prerequisites",
+        "ansible-playbook",
+    ): (
         "Runner provisioning: ansible-playbook applies the repository's roles "
         "to the runner and checks nothing."
     ),
-    ("fast-gates.yml", "Run the acceptance test"): (
+    ("fast-gates.yml", "fast-gates", "Run the acceptance test", "pytest"): (
         "The init_dev acceptance test needs the network and minutes of run "
         "time, so it runs only in CI until a measurement decides whether it "
         "is a per-commit gate."
     ),
-    ("pinning-lint.yml", "Enforce the pinning policy"): (
+    (
+        "pinning-lint.yml",
+        "pinning-lint",
+        "Enforce the pinning policy",
+        "zizmor",
+    ): (
         "zizmor is not yet a pre-commit hook, so fast-gates.sh does not run "
         "it; the workflow runs only when a workflow or the zizmor "
         "configuration changes."
@@ -67,7 +77,9 @@ WORKFLOW_GATE_EXCEPTIONS = {
 }
 """Workflow steps allowed to run a gate tool themselves, with the reason.
 
-Keyed like the result of `find_workflow_gate_steps`. Every other gate step
+Keyed like the items of `find_workflow_gate_steps`, so an exception covers
+one tool of one step: a second tool added to that step fails. Every other
+gate step
 belongs in pytest or the pre-commit hooks, which `scripts/fast-gates.sh`
 runs locally and in CI.
 """
@@ -216,22 +228,25 @@ def find_uncollected_test_files(scripts_dir, collected_files):
 
 
 def find_workflow_gate_steps(workflows_dir):
-    """Return {(workflow file name, step name): tool} for each gate step.
+    """Return the set of (workflow file name, job ID, step name, tool).
 
     A step of a `*.yml` or `*.yaml` workflow in `workflows_dir` is a gate
-    step when its `run` command names a gate tool (pytest, pre-commit, ruff,
-    ansible-lint, ansible-playbook, zizmor) as a word of its own, or when it
-    uses the action of one. zizmor's action counts only in its enforcing
-    mode, `advanced-security: false`; its reporting mode decides nothing. A
-    step without a name is keyed by its command or action.
+    step when its `run` command names a test or lint tool of `_GATE_TOOL` as
+    a word of its own, or when it uses an action of `_GATE_ACTIONS`; each tool
+    of the step gives an item of its own. zizmor's
+    action counts only in its enforcing mode, `advanced-security: false`; its
+    reporting mode decides nothing. A step without a name is keyed by its
+    command or action.
 
     Raises when `workflows_dir` holds no workflow, because a scan of nothing
-    finds nothing.
+    finds nothing, and when a workflow, job or step is not a mapping or two
+    steps of a job share a key and a tool.
 
-    Limit: a tool outside that set, or a script that runs one, is not
-    recognised. Add the tool here when a new kind of gate is adopted.
+    Limits: a tool outside those two lists, or a script that runs one, is not
+    recognised; add the tool when a new kind of gate is adopted. A command
+    that only names a tool, such as `pip install ruff`, counts as a gate step.
     """
-    # Parse every workflow, so unreadable input fails loud.
+    # Find every workflow; an empty directory is an error.
     workflows = sorted(
         path
         for path in workflows_dir.iterdir()
@@ -243,13 +258,19 @@ def find_workflow_gate_steps(workflows_dir):
             "directory of the GitHub Actions workflows"
         )
 
-    # Report each step that runs a gate tool.
-    gate_steps = {}
+    # Report each tool of each step, under a key no other step has.
+    gate_steps = set()
     for workflow in workflows:
-        for step in _workflow_steps(workflow):
-            tool = _gate_tool_of(step)
-            if tool is not None:
-                gate_steps[(workflow.name, _step_key(step))] = tool
+        for job_id, step in _workflow_steps(workflow):
+            for tool in _gate_tools_of(step):
+                item = (workflow.name, job_id, _step_key(step), tool)
+                if item in gate_steps:
+                    raise GateDiscoveryError(
+                        f"{workflow} job {job_id} has two steps keyed "
+                        f"{item[2]!r} that run {tool}; give each step a name "
+                        "of its own"
+                    )
+                gate_steps.add(item)
     return gate_steps
 
 
@@ -262,6 +283,7 @@ def _step_key(step):
 
 
 def _workflow_steps(workflow):
+    # Parse the workflow, so unreadable input fails loud.
     document = _load_yaml(workflow)
     jobs = document.get("jobs") if isinstance(document, dict) else None
     if not isinstance(jobs, dict):
@@ -269,30 +291,47 @@ def _workflow_steps(workflow):
             f"{workflow} has no `jobs:` mapping; fix the workflow or move the "
             "file out of the workflow directory"
         )
-    for job in jobs.values():
-        # A job that calls a reusable workflow has no steps of its own.
-        yield from job.get("steps", [])
+
+    # A job that calls a reusable workflow has no steps of its own.
+    for job_id, job in jobs.items():
+        steps = job.get("steps", []) if isinstance(job, dict) else None
+        if not isinstance(steps, list):
+            raise GateDiscoveryError(
+                f"{workflow} job {job_id} is not a mapping with a `steps:` "
+                "list; fix the workflow"
+            )
+        for step in steps:
+            if not isinstance(step, dict):
+                raise GateDiscoveryError(
+                    f"{workflow} job {job_id} has a step that is not a "
+                    f"mapping: {step!r}; fix the workflow"
+                )
+            yield job_id, step
 
 
-def _gate_tool_of(step):
+def _gate_tools_of(step):
+    # Every gate tool a command names.
+    tools = set()
     command = step.get("run")
     if isinstance(command, str):
-        match = _GATE_TOOL.search(command)
-        if match is not None:
-            return match.group(1)
+        tools.update(_GATE_TOOL.findall(command))
 
+    # A gate action; zizmor's only when it enforces.
     action = step.get("uses")
     if isinstance(action, str):
         tool = _GATE_ACTIONS.get(action.split("@")[0])
         reports_only = tool == "zizmor" and _zizmor_reports_only(step)
         if tool is not None and not reports_only:
-            return tool
-    return None
+            tools.add(tool)
+    return tools
 
 
 def _zizmor_reports_only(step):
     # The action defaults to advanced-security: true, its reporting mode.
-    advanced_security = step.get("with", {}).get("advanced-security", True)
+    inputs = step.get("with")
+    if inputs is None:
+        inputs = {}
+    advanced_security = inputs.get("advanced-security", True)
     return str(advanced_security).lower() == "true"
 
 
