@@ -110,11 +110,114 @@ no swap file yet, without editing the inventory, run
 
 ## Python Script Tests
 
-This section describes how `scripts/init_dev` is tested. The skill
+This section describes how the Python scripts under `scripts/` are tested,
+with `scripts/init_dev` as the worked example. The skill
 `python-conventions` holds the rules for writing the tests, including the
 fake-executable pattern; the
 [constitution](../../../.specify/memory/constitution.md), section "Python
 Scripts", makes them binding.
+
+### Fast Gates
+
+A fast gate is a check that every commit must pass before it is pushed. The
+list of fast gates is one plain `pytest` run from the repository root, and
+discovery makes that list: [`pytest.ini`](../../../pytest.ini) makes the run
+collect every `test_*.py` module under `scripts/` and keeps the acceptance
+tests out of it.
+
+[`scripts/fast-gates.sh`](../../../scripts/fast-gates.sh) runs the fast gates.
+It first checks the tools that the tests need and names the fix for a missing
+one, because pytest would otherwise stop on an import error or a missing
+executable without saying how to fix it. Then it runs that plain `pytest`.
+Developers run the script before a push, and its header shows how to run it on
+every commit of a branch. CI runs the same script in the
+[Fast Gates workflow](../../../.github/workflows/fast-gates.yml). The script
+needs the repository's `.venv/bin` on `PATH`, so that `python3` has the
+packages of `requirements.txt`, and direnv and git, which the init_dev unit
+tests run.
+
+#### One List, Made by Discovery
+
+Two hand-kept lists of the same gates drift apart: a gate added to only one of
+them is missing from the other, and a commit that passes locally fails in CI.
+No file therefore lists a gate by hand. pytest discovery lists the tests, the
+pre-commit configuration lists the lint hooks, and both developers and CI run
+the tests through `fast-gates.sh`. Adding a test module
+adds a gate, locally and in CI. The workflow runs no gate in a step of its own:
+a new gate belongs in pytest or in the pre-commit hooks.
+
+#### Guards Against a Missed Gate
+
+Discovery can miss a gate silently: a file that pytest does not collect fails
+nothing. Each way of missing a gate therefore has a guard that fails, locally
+and in CI:
+
+| Guard | Fails when |
+| --- | --- |
+| Empty harness glob | The harness glob matches no file; a loop over zero harnesses would pass. |
+| Nothing collected | pytest collects no test and exits with status 5; `fast-gates.sh` passes that status on. |
+| Orphan harness-directory file | A YAML file in the harness directory is neither a harness nor included by one, or a play sits in a subdirectory, where it never runs. |
+| Uncollected test file | A Python file under `scripts/` defines a test, a plain `pytest` run does not collect it, and it is not an acceptance test. |
+
+[`gate_discovery.py`](../../../scripts/gate-discovery/gate_discovery.py)
+implements the guards, except "Nothing collected", which is pytest's own exit
+status. The docstrings of the orphan and uncollected-file guards name the
+forms those guards do not follow.
+[`test_gate_discovery.py`](../../../scripts/gate-discovery/test_gate_discovery.py)
+runs each guard on a temporary tree that holds the miss it catches, and on the
+real tree, where it must find nothing.
+
+The orphan guard follows the include graph from every harness instead of a
+naming rule for helpers, because a helper that matches a naming rule but that
+no harness includes would pass. The uncollected-file guard asks pytest with
+`pytest --collect-only` instead of re-implementing pytest's collection rules,
+so that a change to the pytest configuration cannot make the two disagree.
+
+#### Version-Update Harnesses as Test Cases
+
+The version-update harnesses are Ansible playbooks, not Python, so pytest
+cannot collect them.
+[`test_version_update_harnesses.py`](../../../scripts/gate-discovery/test_version_update_harnesses.py)
+globs the harness directory for `test-*.yml` and runs each harness with
+`ansible-playbook` as its own `subTest`. Another test runs the syntax check of
+the version-update playbook. Adding a harness file therefore adds a gate. The
+test uses `subTest` instead of `pytest.mark.parametrize`, because the
+`python-conventions` skill writes tests as `unittest.TestCase` classes; pytest
+still reports each failing harness by name.
+
+The root `ansible.cfg` runs a vault password script, which fails when no vault
+secret is set, for example on a pull request from a fork. The test therefore
+sets `ANSIBLE_CONFIG` in the environment of each `ansible-playbook` child to
+the minimal configuration of the harness directory. It also drops
+`ANSIBLE_VAULT_PASSWORD` from that environment. This is least privilege only:
+the harness configuration reads no vault, so dropping the secret changes no
+test result.
+
+#### Run Time
+
+The harnesses run the real `ansible-playbook`, so a plain `pytest` takes
+minutes. While developing, run only the tests at hand, for example
+`pytest scripts/init_dev`, or skip the harnesses with
+`pytest -k 'not VersionUpdateHarness'`.
+
+The `python-conventions` skill puts a test that needs the real tools or minutes
+of run time into an `acceptance_*.py` module, which runs only by name. The
+harness test is a deliberate exception, because the harnesses are per-commit
+gates that a plain `pytest` must discover. They need no network, touch only
+temporary directories and are deterministic, so running them on every commit
+is safe; the cost is the run time.
+
+#### What Runs Only in CI
+
+Some checks run in CI but not in `fast-gates.sh`:
+
+- The Fast Gates workflow runs the pre-commit hooks on all files. Locally,
+  the hooks run as the git pre-commit hook, on the files of each commit.
+- The Fast Gates workflow runs the init_dev acceptance test, because it needs
+  the network and minutes of run time (see [Acceptance Tests](#acceptance-tests)).
+- The [Pinning Lint workflow](../../../.github/workflows/pinning-lint.yml) runs
+  the zizmor scan of the workflows when a workflow file or the zizmor
+  configuration changes. `fast-gates.sh` does not run zizmor.
 
 ### Unit Tests
 
@@ -145,9 +248,10 @@ to run it.
 
 ### Continuous Integration
 
-The workflow [`init-dev.yml`](../../../.github/workflows/init-dev.yml) runs
-the pre-commit hooks (ruff), the unit tests and the acceptance test. Before
-the tests, the playbook
+The workflow [`fast-gates.yml`](../../../.github/workflows/fast-gates.yml) runs
+the fast gates through `scripts/fast-gates.sh`, the pre-commit hooks and the
+init_dev acceptance test, as [What Runs Only in CI](#what-runs-only-in-ci)
+explains. Before the tests, the playbook
 [`ci_prerequisites.yml`](../../../scripts/init_dev/ci_prerequisites.yml)
 applies the repository's own roles to the runner. CI therefore uses the tool
 versions of the development VMs, and it also exercises those roles on a real
