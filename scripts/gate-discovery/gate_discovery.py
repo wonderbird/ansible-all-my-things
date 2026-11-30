@@ -7,6 +7,9 @@ finds one way a gate can drop out of that list, so a test can fail on it:
 - `find_orphan_harness_files`: harness-directory files that no harness runs.
 - `collect_test_files`: the test files a plain `pytest` run collects.
 - `find_uncollected_test_files`: test files that run is missing.
+- `find_workflow_gate_steps`: workflow steps that run a gate themselves
+  instead of through `scripts/fast-gates.sh`; `WORKFLOW_GATE_EXCEPTIONS`
+  names the steps allowed to, each with its reason.
 
 Every function takes its directories as parameters, raises `GateDiscoveryError`
 on input it cannot read, and never prints.
@@ -32,6 +35,42 @@ _INCLUDE_KEYS = (
 )
 _TEMPLATE_EXPRESSION = re.compile(r"\{\{(.*?)\}\}")
 _DOTTED_VARIABLE = re.compile(r"\s*[A-Za-z_]\w*\.([A-Za-z_]\w*)\s*")
+
+# A tool name counts only as a word of its own, so `pytest-watcher` or a path
+# such as `scripts/fast-gates.sh` does not match.
+_GATE_TOOL = re.compile(
+    r"(?<![\w-])(pytest|pre-commit|pre_commit|ruff|ansible-lint|"
+    r"ansible-playbook|zizmor)(?![\w-])"
+)
+_GATE_ACTIONS = {
+    "pre-commit/action": "pre-commit",
+    "astral-sh/ruff-action": "ruff",
+    "ansible/ansible-lint": "ansible-lint",
+    "zizmorcore/zizmor-action": "zizmor",
+}
+
+WORKFLOW_GATE_EXCEPTIONS = {
+    ("fast-gates.yml", "Provision the runner with the init_dev prerequisites"): (
+        "Runner provisioning: ansible-playbook applies the repository's roles "
+        "to the runner and checks nothing."
+    ),
+    ("fast-gates.yml", "Run the acceptance test"): (
+        "The init_dev acceptance test needs the network and minutes of run "
+        "time, so it runs only in CI until a measurement decides whether it "
+        "is a per-commit gate."
+    ),
+    ("pinning-lint.yml", "Enforce the pinning policy"): (
+        "zizmor is not yet a pre-commit hook, so fast-gates.sh does not run "
+        "it; the workflow runs only when a workflow or the zizmor "
+        "configuration changes."
+    ),
+}
+"""Workflow steps allowed to run a gate tool themselves, with the reason.
+
+Keyed like the result of `find_workflow_gate_steps`. Every other gate step
+belongs in pytest or the pre-commit hooks, which `scripts/fast-gates.sh`
+runs locally and in CI.
+"""
 
 
 class GateDiscoveryError(Exception):
@@ -174,6 +213,87 @@ def find_uncollected_test_files(scripts_dir, collected_files):
         if path.resolve() not in collected and _defines_test(path):
             uncollected.append(relative.as_posix())
     return uncollected
+
+
+def find_workflow_gate_steps(workflows_dir):
+    """Return {(workflow file name, step name): tool} for each gate step.
+
+    A step of a `*.yml` or `*.yaml` workflow in `workflows_dir` is a gate
+    step when its `run` command names a gate tool (pytest, pre-commit, ruff,
+    ansible-lint, ansible-playbook, zizmor) as a word of its own, or when it
+    uses the action of one. zizmor's action counts only in its enforcing
+    mode, `advanced-security: false`; its reporting mode decides nothing. A
+    step without a name is keyed by its command or action.
+
+    Raises when `workflows_dir` holds no workflow, because a scan of nothing
+    finds nothing.
+
+    Limit: a tool outside that set, or a script that runs one, is not
+    recognised. Add the tool here when a new kind of gate is adopted.
+    """
+    # Parse every workflow, so unreadable input fails loud.
+    workflows = sorted(
+        path
+        for path in workflows_dir.iterdir()
+        if path.is_file() and path.suffix in _YAML_SUFFIXES
+    )
+    if len(workflows) == 0:
+        raise GateDiscoveryError(
+            f"{workflows_dir} holds no *.yml or *.yaml workflow; pass the "
+            "directory of the GitHub Actions workflows"
+        )
+
+    # Report each step that runs a gate tool.
+    gate_steps = {}
+    for workflow in workflows:
+        for step in _workflow_steps(workflow):
+            tool = _gate_tool_of(step)
+            if tool is not None:
+                gate_steps[(workflow.name, _step_key(step))] = tool
+    return gate_steps
+
+
+def _step_key(step):
+    for field in ("name", "run", "uses"):
+        value = step.get(field)
+        if value is not None and value != "":
+            return value
+    raise GateDiscoveryError(f"workflow step {step!r} has no name, run or uses")
+
+
+def _workflow_steps(workflow):
+    document = _load_yaml(workflow)
+    jobs = document.get("jobs") if isinstance(document, dict) else None
+    if not isinstance(jobs, dict):
+        raise GateDiscoveryError(
+            f"{workflow} has no `jobs:` mapping; fix the workflow or move the "
+            "file out of the workflow directory"
+        )
+    for job in jobs.values():
+        # A job that calls a reusable workflow has no steps of its own.
+        yield from job.get("steps", [])
+
+
+def _gate_tool_of(step):
+    command = step.get("run")
+    if isinstance(command, str):
+        match = _GATE_TOOL.search(command)
+        if match is not None:
+            return match.group(1)
+
+    action = step.get("uses")
+    if isinstance(action, str):
+        tool = _GATE_ACTIONS.get(action.split("@")[0])
+        reports_only = tool == "zizmor" and _zizmor_reports_only(step)
+        if tool is not None and not reports_only:
+            return tool
+    return None
+
+
+def _zizmor_reports_only(step):
+    # The action defaults to advanced-security: true, its reporting mode.
+    advanced_security = step.get("with", {}).get("advanced-security", True)
+    return str(advanced_security).lower() == "true"
 
 
 def _load_yaml(path):

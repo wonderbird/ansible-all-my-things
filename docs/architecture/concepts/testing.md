@@ -120,21 +120,26 @@ Scripts", makes them binding.
 ### Fast Gates
 
 A fast gate is a check that every commit must pass before it is pushed. The
-list of fast gates is one plain `pytest` run from the repository root, and
-discovery makes that list: [`pytest.ini`](../../../pytest.ini) makes the run
-collect every `test_*.py` module under `scripts/` and keeps the acceptance
-tests out of it.
+fast gates are the pre-commit hooks, run on all files, and one plain `pytest`
+run from the repository root. Discovery makes both lists: the pre-commit
+configuration lists the lint hooks, and [`pytest.ini`](../../../pytest.ini)
+makes the run collect every `test_*.py` module under `scripts/` and keeps the
+acceptance tests out of it.
 
 [`scripts/fast-gates.sh`](../../../scripts/fast-gates.sh) runs the fast gates.
 It first checks the tools that the tests need and names the fix for a missing
 one, because pytest would otherwise stop on an import error or a missing
-executable without saying how to fix it. Then it runs that plain `pytest`.
+executable without saying how to fix it. Then it runs the pre-commit hooks on
+every tracked file, including changes that are not staged, and then that plain
+`pytest`. A hook that fixes a file, such as `ruff-format`, rewrites it in place
+and fails the run, so the fix is reviewed before it is staged.
 Developers run the script before a push, and its header shows how to run it on
 every commit of a branch. CI runs the same script in the
 [Fast Gates workflow](../../../.github/workflows/fast-gates.yml). The script
 needs the repository's `.venv/bin` on `PATH`, so that `python3` has the
 packages of `requirements.txt`, and direnv and git, which the init_dev unit
-tests run.
+tests run. The first pre-commit run downloads the hooks and needs the
+network.
 
 #### One List, Made by Discovery
 
@@ -142,9 +147,9 @@ Two hand-kept lists of the same gates drift apart: a gate added to only one of
 them is missing from the other, and a commit that passes locally fails in CI.
 No file therefore lists a gate by hand. pytest discovery lists the tests, the
 pre-commit configuration lists the lint hooks, and both developers and CI run
-the tests through `fast-gates.sh`. Adding a test module
-adds a gate, locally and in CI. The workflow runs no gate in a step of its own:
-a new gate belongs in pytest or in the pre-commit hooks.
+both through `fast-gates.sh`. Adding a test module or a hook adds a gate,
+locally and in CI. The workflow runs no gate in a step of its own: a new gate
+belongs in pytest or in the pre-commit hooks.
 
 #### Guards Against a Missed Gate
 
@@ -158,11 +163,20 @@ and in CI:
 | Nothing collected | pytest collects no test and exits with status 5; `fast-gates.sh` passes that status on. |
 | Orphan harness-directory file | A YAML file in the harness directory is neither a harness nor included by one, or a play sits in a subdirectory, where it never runs. |
 | Uncollected test file | A Python file under `scripts/` defines a test, a plain `pytest` run does not collect it, and it is not an acceptance test. |
+| Gate step in a workflow | A workflow step runs a test or lint tool itself instead of through `fast-gates.sh`, and no allowed exception names the step; or an allowed exception names no such step. |
 
 [`gate_discovery.py`](../../../scripts/gate-discovery/gate_discovery.py)
 implements the guards, except "Nothing collected", which is pytest's own exit
 status. The docstrings of the orphan and uncollected-file guards name the
 forms those guards do not follow.
+
+The workflow guard knows a set of test and lint tools, as commands and as
+actions; its docstring names them. A gate built on a tool outside that set
+still escapes it, so the guard narrows the gap but does not close it: extend
+the set when a new kind of gate is adopted. A step may run a gate tool itself
+only for a stated reason, such as provisioning the runner or a check that runs
+only in CI; `WORKFLOW_GATE_EXCEPTIONS` in `gate_discovery.py` names each such
+step with its reason.
 [`test_gate_discovery.py`](../../../scripts/gate-discovery/test_gate_discovery.py)
 runs each guard on a temporary tree that holds the miss it catches, and on the
 real tree, where it must find nothing.
@@ -211,8 +225,6 @@ is safe; the cost is the run time.
 
 Some checks run in CI but not in `fast-gates.sh`:
 
-- The Fast Gates workflow runs the pre-commit hooks on all files. Locally,
-  the hooks run as the git pre-commit hook, on the files of each commit.
 - The Fast Gates workflow runs the init_dev acceptance test, because it needs
   the network and minutes of run time (see [Acceptance Tests](#acceptance-tests)).
 - The [Pinning Lint workflow](../../../.github/workflows/pinning-lint.yml) runs
@@ -249,8 +261,8 @@ to run it.
 ### Continuous Integration
 
 The workflow [`fast-gates.yml`](../../../.github/workflows/fast-gates.yml) runs
-the fast gates through `scripts/fast-gates.sh`, the pre-commit hooks and the
-init_dev acceptance test, as [What Runs Only in CI](#what-runs-only-in-ci)
+the fast gates through `scripts/fast-gates.sh`, and the init_dev acceptance
+test, as [What Runs Only in CI](#what-runs-only-in-ci)
 explains. Before the tests, the playbook
 [`ci_prerequisites.yml`](../../../scripts/init_dev/ci_prerequisites.yml)
 applies the repository's own roles to the runner. CI therefore uses the tool

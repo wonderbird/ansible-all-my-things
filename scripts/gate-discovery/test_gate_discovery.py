@@ -9,8 +9,10 @@ import unittest
 from pathlib import Path
 
 import gate_discovery
+import yaml
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
+REAL_WORKFLOWS_DIR = REPO_ROOT / ".github" / "workflows"
 REAL_TESTS_DIR = REPO_ROOT / "playbooks" / "update-versions" / "tests"
 REAL_SCRIPTS_DIR = REPO_ROOT / "scripts"
 
@@ -227,6 +229,107 @@ class UncollectedTestFileTest(unittest.TestCase):
         )
 
 
+class WorkflowGateStepTest(unittest.TestCase):
+    def setUp(self):
+        self.workflows_dir = make_temporary_directory(self)
+
+    def test_an_empty_workflow_directory_raises_naming_it(self):
+        write_file(self.workflows_dir, "README.md", "# Workflows\n")
+
+        with self.assertRaisesRegex(
+            gate_discovery.GateDiscoveryError, r"tests holds no \*\.yml"
+        ):
+            gate_discovery.find_workflow_gate_steps(self.workflows_dir)
+
+    def test_a_step_running_a_gate_tool_is_reported_with_the_tool(self):
+        write_workflow(
+            self.workflows_dir,
+            "ci.yml",
+            [
+                {"name": "Lint", "run": "ruff check scripts"},
+                {"name": "Hooks", "run": "pre-commit run --all-files"},
+                {"name": "Tests", "run": "python -m pytest"},
+                {"run": "ansible-playbook playbooks/x/tests/test-a.yml"},
+            ],
+        )
+
+        self.assertGateSteps(
+            {
+                ("ci.yml", "Lint"): "ruff",
+                ("ci.yml", "Hooks"): "pre-commit",
+                ("ci.yml", "Tests"): "pytest",
+                (
+                    "ci.yml",
+                    "ansible-playbook playbooks/x/tests/test-a.yml",
+                ): "ansible-playbook",
+            }
+        )
+
+    def test_a_step_using_a_gate_action_is_reported(self):
+        write_workflow(
+            self.workflows_dir,
+            "ci.yaml",
+            [
+                {"name": "Hooks", "uses": "pre-commit/action@abc123"},
+                {
+                    "name": "Enforce",
+                    "uses": "zizmorcore/zizmor-action@abc123",
+                    "with": {"advanced-security": False},
+                },
+            ],
+        )
+
+        self.assertGateSteps(
+            {("ci.yaml", "Hooks"): "pre-commit", ("ci.yaml", "Enforce"): "zizmor"}
+        )
+
+    def test_fast_gates_setup_and_zizmor_reporting_are_not_gate_steps(self):
+        write_workflow(
+            self.workflows_dir,
+            "ci.yml",
+            [
+                {"name": "Checkout", "uses": "actions/checkout@abc123"},
+                {"name": "Install", "run": "pip install -r requirements.txt"},
+                {"name": "Fast gates", "run": "./scripts/fast-gates.sh"},
+                {"name": "Watch", "run": "echo pytest-watcher"},
+                {"name": "Wrapper", "run": "./scripts/run-pytest"},
+                {"name": "Report", "uses": "zizmorcore/zizmor-action@abc123"},
+                {
+                    "name": "Report explicitly",
+                    "uses": "zizmorcore/zizmor-action@abc123",
+                    "with": {"advanced-security": "true"},
+                },
+            ],
+        )
+
+        self.assertGateSteps({})
+
+    def test_a_workflow_without_jobs_raises_naming_it(self):
+        write_file(self.workflows_dir, "broken.yml", "name: Broken\n")
+
+        with self.assertRaisesRegex(
+            gate_discovery.GateDiscoveryError, r"broken\.yml has no `jobs:`"
+        ):
+            gate_discovery.find_workflow_gate_steps(self.workflows_dir)
+
+    def test_the_real_workflows_run_gates_only_through_fast_gates(self):
+        gate_steps = gate_discovery.find_workflow_gate_steps(REAL_WORKFLOWS_DIR)
+
+        self.assertEqual(
+            set(gate_steps),
+            set(gate_discovery.WORKFLOW_GATE_EXCEPTIONS),
+            "a workflow step runs a gate outside scripts/fast-gates.sh: move "
+            "it into pytest or the pre-commit hooks, or name the step in "
+            "WORKFLOW_GATE_EXCEPTIONS with its reason; an exception that "
+            "names no gate step must go",
+        )
+
+    def assertGateSteps(self, expected):
+        self.assertEqual(
+            gate_discovery.find_workflow_gate_steps(self.workflows_dir), expected
+        )
+
+
 def make_temporary_directory(test_case):
     directory = tempfile.TemporaryDirectory()
     test_case.addCleanup(directory.cleanup)
@@ -240,6 +343,11 @@ def write_file(directory, relative, text):
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(text)
     return path
+
+
+def write_workflow(workflows_dir, name, steps):
+    workflow = {"name": "CI", "jobs": {"check": {"steps": steps}}}
+    return write_file(workflows_dir, name, yaml.safe_dump(workflow))
 
 
 def write_trigger_cases(tests_dir):
