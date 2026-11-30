@@ -79,9 +79,8 @@ WORKFLOW_GATE_EXCEPTIONS = {
 
 Keyed like the items of `find_workflow_gate_steps`, so an exception covers
 one tool of one step: a second tool added to that step fails. Every other
-gate step
-belongs in pytest or the pre-commit hooks, which `scripts/fast-gates.sh`
-runs locally and in CI.
+gate step belongs in pytest or the pre-commit hooks, which
+`scripts/fast-gates.sh` runs locally and in CI.
 """
 
 
@@ -233,10 +232,10 @@ def find_workflow_gate_steps(workflows_dir):
     A step of a `*.yml` or `*.yaml` workflow in `workflows_dir` is a gate
     step when its `run` command names a test or lint tool of `_GATE_TOOL` as
     a word of its own, or when it uses an action of `_GATE_ACTIONS`; each tool
-    of the step gives an item of its own. zizmor's
-    action counts only in its enforcing mode, `advanced-security: false`; its
-    reporting mode decides nothing. A step without a name is keyed by its
-    command or action.
+    of the step gives an item of its own, and `pre_commit` counts as
+    `pre-commit`. zizmor's action counts only in its enforcing mode,
+    `advanced-security: false`; its reporting mode decides nothing. A step
+    without a name is keyed by its command or action.
 
     Raises when `workflows_dir` holds no workflow, because a scan of nothing
     finds nothing, and when a workflow, job or step is not a mapping or two
@@ -314,7 +313,8 @@ def _gate_tools_of(step):
     tools = set()
     command = step.get("run")
     if isinstance(command, str):
-        tools.update(_GATE_TOOL.findall(command))
+        for tool in _GATE_TOOL.findall(command):
+            tools.add(tool.replace("pre_commit", "pre-commit"))
 
     # A gate action; zizmor's only when it enforces.
     action = step.get("uses")
@@ -331,6 +331,11 @@ def _zizmor_reports_only(step):
     inputs = step.get("with")
     if inputs is None:
         inputs = {}
+    if not isinstance(inputs, dict):
+        raise GateDiscoveryError(
+            f"workflow step {step!r} has a `with:` that is not a mapping; "
+            "fix the workflow"
+        )
     advanced_security = inputs.get("advanced-security", True)
     return str(advanced_security).lower() == "true"
 

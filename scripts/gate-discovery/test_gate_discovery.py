@@ -262,7 +262,7 @@ class WorkflowGateStepTest(unittest.TestCase):
             {
                 ("ci.yml", "check", "Lint", "ruff"),
                 ("ci.yml", "check", "Hooks", "pre-commit"),
-                ("ci.yml", "check", "Hooks as module", "pre_commit"),
+                ("ci.yml", "check", "Hooks as module", "pre-commit"),
                 ("ci.yml", "check", "Tests", "pytest"),
                 ("ci.yml", "check", "Ansible lint", "ansible-lint"),
                 ("ci.yml", "check", "Scan", "zizmor"),
@@ -379,6 +379,18 @@ class WorkflowGateStepTest(unittest.TestCase):
 
         with self.assertRaisesRegex(
             gate_discovery.GateDiscoveryError, r"ci\.yml job check is not a mapping"
+        ):
+            gate_discovery.find_workflow_gate_steps(self.workflows_dir)
+
+    def test_action_inputs_that_are_not_a_mapping_raise(self):
+        write_workflow(
+            self.workflows_dir,
+            "ci.yml",
+            [{"uses": "zizmorcore/zizmor-action@abc123", "with": "false"}],
+        )
+
+        with self.assertRaisesRegex(
+            gate_discovery.GateDiscoveryError, r"`with:` that is not a mapping"
         ):
             gate_discovery.find_workflow_gate_steps(self.workflows_dir)
 
