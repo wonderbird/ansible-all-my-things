@@ -5,9 +5,10 @@
 # proposes updates weekly; by hand, run `pre-commit autoupdate --freeze`.
 # Keep ruff's version in step with requirements.txt.
 #
-# zizmor enforces the GitHub Actions pinning policy of ADR-007 with the audits
-# that .github/zizmor.yml enables. --offline keeps the run independent of a
-# GitHub token; the pinning audit needs none.
+# zizmor enforces the GitHub Actions pinning policy of ADR-007 on the
+# workflows, with the audits that .github/zizmor.yml enables. It checks the
+# `# vX.Y.Z` comment of a pin only with a GitHub token in GH_TOKEN; without
+# one it skips that audit silently, so scripts/fast-gates.sh provides one.
 repos:
   - repo: https://github.com/astral-sh/ruff-pre-commit
     rev: ef6cf06c079dd6b299dfc720b0f14400c9d168e1  # frozen: v0.17.5
@@ -20,4 +21,5 @@ repos:
     rev: c7d31dc612dffdd4d3b2f2b88b9660d3ab057ee8  # frozen: v1.33.1
     hooks:
       - id: zizmor
-        args: [--no-progress, --offline, --config, .github/zizmor.yml]
+        files: ^\.github/workflows/
+        args: [--no-progress, --config, .github/zizmor.yml]

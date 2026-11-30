@@ -7,6 +7,9 @@
 #   zizmor, which enforces the GitHub Actions pinning policy of ADR-007. A
 #   hook that fixes a file, such as ruff-format, rewrites it in place and
 #   fails; review and stage the fix.
+#   zizmor checks the `# vX.Y.Z` comment of a pin only with a GitHub token in
+#   GH_TOKEN. Without one, the script takes the token of a logged-in gh, or
+#   warns that the check is skipped.
 # - pytest: pytest.ini makes a plain run collect every test under scripts/,
 #   and the tests in scripts/gate-discovery/ run each version-update harness
 #   and the syntax check of the version-update playbook. Tests also fail when
@@ -48,6 +51,17 @@ for tool in direnv git; do
     exit 1
   fi
 done
+
+if [ -z "${GH_TOKEN:-}" ] && command -v gh >/dev/null; then
+  GH_TOKEN=$(gh auth token 2>/dev/null) || GH_TOKEN=""
+fi
+if [ -n "${GH_TOKEN:-}" ]; then
+  export GH_TOKEN
+else
+  echo "fast-gates: WARNING: no GitHub token, so zizmor skips the check of" \
+       "the version comments of action pins. Set GH_TOKEN, or run" \
+       "gh auth login." >&2
+fi
 
 echo "== python3 -m pre_commit run --all-files"
 python3 -m pre_commit run --all-files --show-diff-on-failure
