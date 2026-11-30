@@ -143,7 +143,9 @@ every commit of a branch. CI runs the same script in the
 needs the repository's `.venv/bin` on `PATH`, so that `python3` has the
 packages of `requirements.txt`, and direnv and git, which the init_dev unit
 tests run. The first pre-commit run downloads the hooks and needs the
-network.
+network. zizmor checks the version comment of an action pin only with a
+GitHub token in `GH_TOKEN`; the script takes the token of a logged-in `gh`,
+warns when there is none, and the Fast Gates workflow passes its own.
 
 #### One List, Made by Discovery
 
