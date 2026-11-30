@@ -131,8 +131,9 @@ It first checks the tools that the tests need and names the fix for a missing
 one, because pytest would otherwise stop on an import error or a missing
 executable without saying how to fix it. Then it runs the pre-commit hooks on
 every tracked file, including changes that are not staged, and then that plain
-`pytest`. A hook that fixes a file, such as `ruff-format`, rewrites it in place
-and fails the run, so the fix is reviewed before it is staged.
+`pytest`. Untracked files are not checked; `git add` a new file first. A hook
+that fixes a file, such as `ruff-format`, rewrites it in place and fails the
+run, so the fix is reviewed before it is staged.
 Developers run the script before a push, and its header shows how to run it on
 every commit of a branch. CI runs the same script in the
 [Fast Gates workflow](../../../.github/workflows/fast-gates.yml). The script
@@ -171,12 +172,12 @@ status. The docstrings of the orphan and uncollected-file guards name the
 forms those guards do not follow.
 
 The workflow guard knows a set of test and lint tools, as commands and as
-actions; its docstring names them. A gate built on a tool outside that set
+actions, listed in `gate_discovery.py`. A gate built on a tool outside that set
 still escapes it, so the guard narrows the gap but does not close it: extend
 the set when a new kind of gate is adopted. A step may run a gate tool itself
 only for a stated reason, such as provisioning the runner or a check that runs
 only in CI; `WORKFLOW_GATE_EXCEPTIONS` in `gate_discovery.py` names each such
-step with its reason.
+step and tool with its reason.
 [`test_gate_discovery.py`](../../../scripts/gate-discovery/test_gate_discovery.py)
 runs each guard on a temporary tree that holds the miss it catches, and on the
 real tree, where it must find nothing.
@@ -230,6 +231,9 @@ Some checks run in CI but not in `fast-gates.sh`:
 - The [Pinning Lint workflow](../../../.github/workflows/pinning-lint.yml) runs
   the zizmor scan of the workflows when a workflow file or the zizmor
   configuration changes. `fast-gates.sh` does not run zizmor.
+- The Molecule workflow tests the roles, and the image-publishing workflow
+  tests the image it builds. Neither is a fast gate: Molecule takes too long
+  for every commit, and the image tests check an image, not the commit's code.
 
 ### Unit Tests
 

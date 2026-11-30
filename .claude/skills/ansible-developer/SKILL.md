@@ -124,7 +124,8 @@ A fresh agent VM has no `ansible-playbook` on `PATH`. Create the repository's
 gitignored `.venv` from `requirements.txt`, which lists `ansible-core` and
 pytest, then put `.venv/bin` on `PATH`: `scripts/fast-gates.sh` runs `python3`
 from `PATH` and fails with a fix hint when it lacks pre-commit, pytest or
-PyYAML, or when direnv or git is missing.
+PyYAML, or when direnv or git is missing. Its first run downloads the
+pre-commit hooks and needs the network.
 
 ### Comment and Documentation Robustness
 

@@ -56,6 +56,8 @@ Changelog](https://keepachangelog.com/en/2.0.0/), and this project adheres to
   `android_cmdlinetools_sha256`. Rename host overrides of `android_cmdlinetools_sha1`.
 - `scripts/fast-gates.sh` runs every fast gate that CI runs, the pre-commit
   hooks on all files included, and fails when a gate escapes discovery.
+- `scripts/fast-gates.sh` reformats files in place when a hook fixes them, and
+  needs the network on its first run.
 - **Breaking:** `scripts/fast-gates.sh` needs the repository's `.venv/bin` on
   `PATH`, plus direnv and git. Put `.venv/bin` first on `PATH` before running it.
 - **Breaking:** `scripts/ci-local.sh` is now `scripts/fast-gates.sh`; update
