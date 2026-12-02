@@ -231,8 +231,12 @@ is safe; the cost is the run time.
 
 Some checks run in CI but not in `fast-gates.sh`:
 
-- The Fast Gates workflow runs the init_dev acceptance test, because it needs
-  the network and minutes of run time (see [Acceptance Tests](#acceptance-tests)).
+- The Fast Gates workflow runs the init_dev acceptance test. It is no
+  per-commit gate: it takes minutes, downloads Python packages and Ansible
+  collections, and writes to the developer's pip and pre-commit download
+  caches, which it reuses to save time (see
+  [Acceptance Tests](#acceptance-tests)). Run it by name before pushing a
+  change to init_dev.
 - The [Pinning Lint workflow](../../../.github/workflows/pinning-lint.yml)
   uploads zizmor's findings to code scanning when a workflow file or the
   zizmor configuration changes. It decides nothing: the zizmor pre-commit hook
