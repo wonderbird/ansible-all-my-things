@@ -122,7 +122,10 @@ Scripts", makes them binding.
 A fast gate is a check that every commit must pass before it is pushed. The
 fast gates are the pre-commit hooks, run on all files, and one plain `pytest`
 run from the repository root. Discovery makes both lists: the pre-commit
-configuration lists the lint hooks, and [`pytest.ini`](../../../pytest.ini)
+configuration lists the lint hooks, among them ruff for the Python scripts and
+zizmor for the GitHub Actions pinning policy of
+[ADR-007](../decisions/007-single-tier-action-pinning.md), and
+[`pytest.ini`](../../../pytest.ini)
 makes the run collect every `test_*.py` module under `scripts/` and keeps the
 acceptance tests out of it.
 
@@ -140,7 +143,9 @@ every commit of a branch. CI runs the same script in the
 needs the repository's `.venv/bin` on `PATH`, so that `python3` has the
 packages of `requirements.txt`, and direnv and git, which the init_dev unit
 tests run. The first pre-commit run downloads the hooks and needs the
-network.
+network. zizmor checks the version comment of an action pin only with a
+GitHub token in `GH_TOKEN`; the script takes the token of a logged-in `gh`,
+warns when there is none, and the Fast Gates workflow passes its own.
 
 #### One List, Made by Discovery
 
@@ -228,9 +233,10 @@ Some checks run in CI but not in `fast-gates.sh`:
 
 - The Fast Gates workflow runs the init_dev acceptance test, because it needs
   the network and minutes of run time (see [Acceptance Tests](#acceptance-tests)).
-- The [Pinning Lint workflow](../../../.github/workflows/pinning-lint.yml) runs
-  the zizmor scan of the workflows when a workflow file or the zizmor
-  configuration changes. `fast-gates.sh` does not run zizmor.
+- The [Pinning Lint workflow](../../../.github/workflows/pinning-lint.yml)
+  uploads zizmor's findings to code scanning when a workflow file or the
+  zizmor configuration changes. It decides nothing: the zizmor pre-commit hook
+  enforces the pinning policy through `fast-gates.sh`.
 - The Molecule workflow tests the roles, and the image-publishing workflow
   tests the image it builds. Neither is a fast gate: Molecule takes too long
   for every commit, and the image tests check an image, not the commit's code.

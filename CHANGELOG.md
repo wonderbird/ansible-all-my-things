@@ -25,6 +25,8 @@ Changelog](https://keepachangelog.com/en/2.0.0/), and this project adheres to
 - `python3 -m scripts.init_dev` prepares a fresh clone for development on a
   provisioned VM.
 - A pre-commit git hook rejects commits whose Python scripts fail ruff.
+- A pre-commit git hook and `scripts/fast-gates.sh` reject GitHub Actions
+  references not pinned to a commit SHA.
 - `create-vm.yml -e swap_size_gb=<GB>` gives a Linux VM a swap file of that
   size; Docker and Windows VMs refuse it.
 - `enable-swapfile.yml` opts an existing Linux VM into a swap file.

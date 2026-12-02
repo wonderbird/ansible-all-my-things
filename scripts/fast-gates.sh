@@ -3,8 +3,13 @@
 #
 # Two runners discover the gates, so no file lists them by hand:
 # - pre-commit runs the lint hooks of .pre-commit-config.yaml on every tracked
-#   file, also on changes that are not staged. A hook that fixes a file, such
-#   as ruff-format, rewrites it in place and fails; review and stage the fix.
+#   file, also on changes that are not staged: ruff on the Python scripts, and
+#   zizmor, which enforces the GitHub Actions pinning policy of ADR-007. A
+#   hook that fixes a file, such as ruff-format, rewrites it in place and
+#   fails; review and stage the fix.
+#   zizmor checks the `# vX.Y.Z` comment of a pin only with a GitHub token in
+#   GH_TOKEN. Without one, the script takes the token of a logged-in gh, or
+#   warns that the check is skipped.
 # - pytest: pytest.ini makes a plain run collect every test under scripts/,
 #   and the tests in scripts/gate-discovery/ run each version-update harness
 #   and the syntax check of the version-update playbook. Tests also fail when
@@ -13,10 +18,10 @@
 # The Fast Gates workflow (.github/workflows/fast-gates.yml) runs this script
 # and names no gate of its own.
 #
-# CI also runs checks this script does not: the init_dev acceptance test (it
-# needs the network and minutes, so it runs only in CI) and the zizmor
-# workflow scan. Neither runs the version-update playbook against real
-# upstreams, so a commit can pass every gate and still fail against one.
+# CI also runs a check this script does not: the init_dev acceptance test (it
+# needs the network and minutes, so it runs only in CI). No gate runs the
+# version-update playbook against real upstreams, so a commit can pass every
+# gate and still fail against one.
 #
 # Needs python3 with the packages of requirements.txt (put the repository's
 # .venv/bin on PATH), and direnv and git, which the init_dev tests run. The
@@ -47,8 +52,21 @@ for tool in direnv git; do
   fi
 done
 
+# Only zizmor needs the token, so only pre-commit gets one taken from gh.
+token="${GH_TOKEN:-}"
+if [ -z "$token" ] && command -v gh >/dev/null; then
+  token=$(gh auth token 2>/dev/null) || token=""
+fi
+if [ -z "$token" ]; then
+  echo "fast-gates: WARNING: no GitHub token, so zizmor skips the check of" \
+       "the version comments of action pins. Set GH_TOKEN, or run" \
+       "gh auth login." >&2
+fi
+
 echo "== python3 -m pre_commit run --all-files"
-python3 -m pre_commit run --all-files --show-diff-on-failure
+# zizmor rejects an empty GH_TOKEN, so pass the variable only with a value.
+env -u GH_TOKEN ${token:+"GH_TOKEN=$token"} \
+  python3 -m pre_commit run --all-files --show-diff-on-failure
 echo "== python3 -m pytest"
 python3 -m pytest
 echo "== fast-gates: all gates passed"

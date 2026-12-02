@@ -2,7 +2,7 @@
 ---
 name: Pinning Lint
 
-# Enforce the single-tier GitHub Actions pinning policy defined in
+# Report findings of the single-tier GitHub Actions pinning policy defined in
 # docs/architecture/decisions/007-single-tier-action-pinning.md
 #
 # Every action reference must be a 40-character commit SHA carrying a full
@@ -12,9 +12,10 @@ name: Pinning Lint
 # Tool: zizmor (https://github.com/woodruffw/zizmor)
 # Policy config: .github/zizmor.yml
 #
-# zizmor reports findings and fails the build in two separate runs, because
-# its SARIF output format exits 0 even when it reports a finding. The
-# reporting run feeds code scanning; the enforcing run decides the check.
+# This workflow only reports zizmor's findings to code scanning, and decides
+# nothing: the SARIF format it uploads exits 0 even when it reports a finding.
+# The zizmor pre-commit hook in .pre-commit-config.yaml enforces the policy;
+# scripts/fast-gates.sh runs it locally and in the Fast Gates workflow.
 
 on:
   push:
@@ -31,7 +32,7 @@ on:
 
 jobs:
   pinning-lint:
-    name: Check GitHub Actions pinning
+    name: Report GitHub Actions pinning findings
     runs-on: ubuntu-24.04
     permissions:
       contents: read
@@ -45,11 +46,6 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      # Reports findings to code scanning. This run cannot decide the check:
-      # `advanced-security: true` selects zizmor's SARIF format, which exits 0
-      # whether or not it found anything. It runs first so its alerts are
-      # uploaded before the enforcing step can fail the job.
-      #
       # Runs on the canonical upstream repo only. Forks lack GHAS (GitHub
       # Advanced Security) and their GITHUB_TOKEN cannot write to the
       # security-events API — the upload would fail. Fork PRs run in the
@@ -63,14 +59,3 @@ jobs:
           inputs: .github/workflows/
           advanced-security: true
 
-      # Decides the check, on every repo and every event. `annotations: true`
-      # selects zizmor's `--format=github`, which exits 14 on a finding and
-      # annotates the offending line. The action propagates that exit code, so
-      # a non-conformant reference fails this step and the whole job.
-      - name: Enforce the pinning policy
-        uses: zizmorcore/zizmor-action@45d7276c9ca790aabd705e31ca99c6185c3e76dd # v0.8.1
-        with:
-          config: .github/zizmor.yml
-          inputs: .github/workflows/
-          advanced-security: false
-          annotations: true

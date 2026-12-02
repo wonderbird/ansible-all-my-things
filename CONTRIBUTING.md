@@ -65,9 +65,9 @@ Workflow changes (adding, updating, or removing GitHub Actions) must follow
 the single-tier pinning policy and allow-list requirements documented in
 [ADR-007](docs/architecture/decisions/007-single-tier-action-pinning.md).
 
-The pinning policy is enforced by
-[`.github/workflows/pinning-lint.yml`](./.github/workflows/pinning-lint.yml)
-on every push and pull request.
+The zizmor hook in [`.pre-commit-config.yaml`](./.pre-commit-config.yaml)
+enforces the pinning policy. `scripts/fast-gates.sh` runs it before a push,
+and the Fast Gates workflow runs that script on every push and pull request.
 
 ### Fork setup (one-time)
 

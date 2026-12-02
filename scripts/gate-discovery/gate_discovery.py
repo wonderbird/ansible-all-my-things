@@ -64,16 +64,6 @@ WORKFLOW_GATE_EXCEPTIONS = {
         "time, so it runs only in CI until a measurement decides whether it "
         "is a per-commit gate."
     ),
-    (
-        "pinning-lint.yml",
-        "pinning-lint",
-        "Enforce the pinning policy",
-        "zizmor",
-    ): (
-        "zizmor is not yet a pre-commit hook, so fast-gates.sh does not run "
-        "it; the workflow runs only when a workflow or the zizmor "
-        "configuration changes."
-    ),
 }
 """Workflow steps allowed to run a gate tool themselves, with the reason.
 

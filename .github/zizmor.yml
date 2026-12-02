@@ -1,8 +1,10 @@
 # zizmor configuration — single-tier GitHub Actions pinning policy
 #
-# Only the unpinned-uses audit is enabled. All other zizmor audits are
-# disabled to keep this job focused on pinning enforcement only.
-# (Principle IV — YAGNI)
+# The zizmor pre-commit hook enforces the pinning policy with this file; the
+# Pinning Lint workflow reports to code scanning with it. The audits below are
+# disabled to keep both focused on pinning (Principle IV — YAGNI). Audits not
+# listed stay enabled: unpinned-uses checks the hash pin, ref-version-mismatch
+# the version comment.
 #
 # Every action reference must be a 40-character commit SHA carrying a full
 # `# vX.Y.Z` comment, whoever publishes it and whatever permissions its job
@@ -12,7 +14,7 @@
 # See docs/architecture/decisions/007-single-tier-action-pinning.md
 
 rules:
-  # Disable all other audits — this workflow enforces pinning only.
+  # Audits outside the pinning policy.
   # dependabot-cooldown: zizmor discovers dependabot.yml independent of the
   # `inputs` directory target; disable explicitly so this pinning-only audit
   # stays out of scope (added in zizmor v1.15.0, fires regardless of inputs).
