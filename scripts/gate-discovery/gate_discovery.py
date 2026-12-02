@@ -60,9 +60,9 @@ WORKFLOW_GATE_EXCEPTIONS = {
         "to the runner and checks nothing."
     ),
     ("fast-gates.yml", "fast-gates", "Run the acceptance test", "pytest"): (
-        "The init_dev acceptance test needs the network and minutes of run "
-        "time, so it runs only in CI until a measurement decides whether it "
-        "is a per-commit gate."
+        "The init_dev acceptance test takes minutes, downloads packages and "
+        "collections, and writes to the developer's pip cache, so it is no "
+        "per-commit gate and runs only in CI."
     ),
 }
 """Workflow steps allowed to run a gate tool themselves, with the reason.
