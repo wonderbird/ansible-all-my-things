@@ -1,14 +1,14 @@
 #SPDX-License-Identifier: MIT-0
 ---
-dolt_version: "v2.7.7"
+dolt_version: "v2.8.0"
 # SHA-256 checksums for the linux release tarballs (amd64 and arm64).
 # All three values must be updated together when upgrading dolt_version.
 # Compute (download to file first — pipe-only sha256sum can truncate and give wrong hash):
 #   curl -sL https://github.com/dolthub/dolt/releases/download/<version>/dolt-linux-<arch>.tar.gz -o /tmp/dolt.tar.gz
 #   sha256sum /tmp/dolt.tar.gz
 # Updated automatically by playbooks/update-versions/perform-updates.yml
-dolt_sha256_amd64: "087d3bca4f8cde61281bee451f6018bf52f567454f578a149339ef91f466bd92"
-dolt_sha256_arm64: "15fb45826f3edf64aad062789e051f5769f8a04ac24a9536f4d69cd6665b19d2"
+dolt_sha256_amd64: "7114cbaca2e6cfbb55125e02107063848efd126e4ce680fdbd5313171290215f"
+dolt_sha256_arm64: "d9c5e05565516cf0ba6d7189d7808b9cb390390ae78d4b9519a692dcf8d042fb"
 dolt_install_path: /usr/local/bin/dolt
 dolt_listen_host: 127.0.0.1
 dolt_listen_port: 3306

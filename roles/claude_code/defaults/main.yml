@@ -11,10 +11,10 @@ claude_code_platform_map:
 # manifest URL's own path convention, e.g. ".../claude-code-releases/2.1.204/").
 # See https://github.com/anthropics/claude-code/releases for available versions.
 # Updated automatically by playbooks/update-versions/perform-updates.yml.
-claude_code_version: "2.1.332"
+claude_code_version: "2.1.339"
 
 # SHA-256 checksums for the linux binaries (x64 and arm64), taken from the
 # pinned version's own manifest.json (claude_code_manifest_base_url above).
 # All three values (version + both checksums) must be updated together.
-claude_code_sha256_linux_x64: "a2df1f41bb00250992926420d0063f89b127cb81abdd284dbefb80c50ff1d026"
-claude_code_sha256_linux_arm64: "50c305fcb8912851ce774429131d94ed6f84edbe3d8d0ed7a59dade5d893acc0"
+claude_code_sha256_linux_x64: "d75a18d2410ad9e4975803acf90135def745fa25a676baf84387265e82254bfe"
+claude_code_sha256_linux_arm64: "6816b863877869ff48bb0cbe13f6a818696778306bebf698cd8d36e6cdabc903"
