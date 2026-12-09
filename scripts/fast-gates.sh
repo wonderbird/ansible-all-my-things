@@ -18,10 +18,14 @@
 # The Fast Gates workflow (.github/workflows/fast-gates.yml) runs this script
 # and names no gate of its own.
 #
-# CI also runs a check this script does not: the init_dev acceptance test (it
-# needs the network and minutes, so it runs only in CI). No gate runs the
-# version-update playbook against real upstreams, so a commit can pass every
-# gate and still fail against one.
+# CI also runs a check this script does not: the init_dev acceptance test. It
+# takes minutes, downloads packages and collections, and writes to the
+# developer's pip and pre-commit download caches, so a per-commit gate would
+# be slow and would change the machine. Run it by name before pushing a
+# change to init_dev; the init_dev README shows the command.
+#
+# No gate runs the version-update playbook against real upstreams, so a
+# commit can pass every gate and still fail against one.
 #
 # Needs python3 with the packages of requirements.txt (put the repository's
 # .venv/bin on PATH), and direnv and git, which the init_dev tests run. The
