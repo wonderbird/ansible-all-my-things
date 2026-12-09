@@ -17,6 +17,8 @@
 .omc/prd.json
 .omc/project-memory.json
 .omc/progress.txt
+.omc/notepads/
+.omc/plans/
 
 # Skills are managed via https://github.com/omrikais/skill-manager
 # See .skills.json. skill-manager symlinks project-scope skills into these
