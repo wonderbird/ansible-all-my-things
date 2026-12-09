@@ -399,6 +399,11 @@ per action.
   `annotations: true` selects `--format=github`, exits 14 on a finding, and is
   what turns the check red.
 
+> **Note (2026-12-09):** The zizmor pre-commit hook in
+> `.pre-commit-config.yaml` now enforces this policy. `scripts/fast-gates.sh`
+> runs it locally and in CI. `Pinning Lint` runs zizmor once, only to upload
+> findings to code scanning. The decision above is unchanged.
+
 ### Neutral
 
 - The GitHub repository allow-list (Settings → Actions) is unaffected. It
