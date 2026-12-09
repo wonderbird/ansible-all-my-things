@@ -12,7 +12,7 @@
       ansible.builtin.copy:
         content: |
           #!/bin/sh
-          echo "0.0.1"
+          echo "opencode v0.0.1"
         dest: /usr/local/bin/opencode
         owner: root
         group: root

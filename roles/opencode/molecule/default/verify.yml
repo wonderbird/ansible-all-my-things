@@ -30,9 +30,9 @@
     - name: Assert OpenCode version matches pinned version
       ansible.builtin.assert:
         that:
-          - _verify_opencode_version.stdout == (opencode_version | regex_replace('^v', ''))
+          - _verify_opencode_version.stdout == 'opencode ' ~ opencode_version
         fail_msg: >-
-          Expected OpenCode version {{ opencode_version | regex_replace('^v', '') }}
+          Expected OpenCode to print 'opencode {{ opencode_version }}'
           but got: {{ _verify_opencode_version.stdout }}
         success_msg: >-
           OpenCode version {{ _verify_opencode_version.stdout }} matches pin

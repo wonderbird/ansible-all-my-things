@@ -54,6 +54,8 @@ Changelog](https://keepachangelog.com/en/2.0.0/), and this project adheres to
   clone. Add a host to `claude_opinionated` to keep it.
 - **Breaking:** The `nodejs` role installs Node.js 26. Existing hosts upgrade
   only after removing `/usr/local/bin/node` and re-running the role.
+- **Breaking:** The `opencode` role installs OpenCode 2. Existing hosts upgrade
+  only after removing `/usr/local/bin/opencode` and re-running the role.
 - **Breaking:** The `android_studio` role reads its checksum pin from
   `android_cmdlinetools_sha256`. Rename host overrides of `android_cmdlinetools_sha1`.
 - `scripts/fast-gates.sh` runs every fast gate that CI runs, the pre-commit
