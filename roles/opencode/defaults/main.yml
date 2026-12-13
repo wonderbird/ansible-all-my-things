@@ -2,7 +2,7 @@
 ---
 # Pinned OpenCode CLI release tag (`v`-prefixed). See
 # https://github.com/anomalyco/opencode/releases for available versions.
-opencode_version: "v2.4.5"
+opencode_version: "v2.5.1"
 
 # SHA-256 checksums for the linux release tarballs (x64 and arm64).
 # All three values (version + both checksums) must be updated together.
@@ -13,7 +13,7 @@ opencode_version: "v2.4.5"
 #   sha256sum /tmp/opencode.tar.gz
 #
 # Updated automatically by playbooks/update-versions/perform-updates.yml.
-opencode_sha256_amd64: "51a439e5522d4dd05c2ac8e97cf3cfddeffdc3d4116f644acb901741d940fdff"
-opencode_sha256_arm64: "d9728b00903624972871c9c19d5c66a1851f8499d532c93666acf5a465454a5e"
+opencode_sha256_amd64: "44fb9fb3de611c98ea42a1f5b5fc016952044f69afafd392b86f867b64291def"
+opencode_sha256_arm64: "6afc1b953127381518082622e338aec53d4f11f4840d99c3123e3b8845f23372"
 
 opencode_install_path: /usr/local/bin/opencode
