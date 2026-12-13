@@ -57,7 +57,7 @@ Changelog](https://keepachangelog.com/en/2.0.0/), and this project adheres to
 - **Breaking:** The `opencode` role installs OpenCode 2. Existing hosts upgrade
   only after removing `/usr/local/bin/opencode` and re-running the role.
 - **Breaking:** The `android_studio` role reads its checksum pin from
-  `android_cmdlinetools_sha256`. Rename host overrides of `android_cmdlinetools_sha1`.
+  `android_cmdlinetools_sha1`. Rename host overrides of `android_cmdlinetools_sha256`.
 - `scripts/fast-gates.sh` runs every fast gate that CI runs, the pre-commit
   hooks on all files included, and fails when a gate escapes discovery.
 - `scripts/fast-gates.sh` reformats files in place when a hook fixes them, and
@@ -94,9 +94,9 @@ Changelog](https://keepachangelog.com/en/2.0.0/), and this project adheres to
 - The `bun` and `opencode` roles upgrade an installed version whose number
   merely contains the pin, such as `1.2.30` for pin `1.2.3`.
 - The `android_studio` role downloads the SDK command-line tools again,
-  verified by SHA-256.
-- `perform-updates.yml` fails, naming the build, when the Android download page
-  lacks exactly one SHA-256 for the Linux command-line tools.
+  verified by the SHA-1 that Google publishes.
+- `perform-updates.yml` updates the `android_studio` pins again, reading them
+  from Google's Android SDK repository index.
 - `destroy-vm.yml` keeps the remaining hosts in `claude_opinionated`.
 
 [Unreleased]: https://github.com/wonderbird/ansible-all-my-things/commits/main
