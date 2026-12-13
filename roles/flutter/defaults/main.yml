@@ -6,5 +6,5 @@
 #   https://storage.googleapis.com/flutter_infra_release/releases/stable/linux/flutter_linux_{{ flutter_version }}-stable.tar.xz
 # SHA-256 checksums are listed in the Flutter release manifest:
 #   https://storage.googleapis.com/flutter_infra_release/releases/releases_linux.json
-flutter_version: "3.50.2"
-flutter_sha256: "7a625ddf6a3370342e36e9a8b81092150f02455457ba81a17286e1ad0fd71462"
+flutter_version: "3.50.3"
+flutter_sha256: "2e33e549e2dc61593bad95296ca55da2bae072c2d84e9c010d80a982037364ce"

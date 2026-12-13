@@ -3,7 +3,7 @@
 # Pinned uv release tag. Upstream tags are bare semver, without a `v` prefix.
 # See https://github.com/astral-sh/uv/releases for available versions.
 # Updated automatically by playbooks/update-versions/perform-updates.yml.
-uv_version: "0.13.13"
+uv_version: "0.13.15"
 
 # Maps an Ansible architecture fact to the upstream target triple that names
 # the release archive (uv-<triple>.tar.gz) and the directory inside it.
@@ -16,5 +16,5 @@ uv_platform_map:
 # The version and every checksum must be updated together.
 #
 # Updated automatically by playbooks/update-versions/perform-updates.yml.
-uv_sha256_x86_64_gnu: "f5721ccf97321af0b405ca7d615a830a332848e3dfb293bcd93e95c829ab37a9"
-uv_sha256_aarch64_gnu: "0fde2c32458c8679c6abfd391a99a3c313527d777859ac2331aa9882bff0aa9e"
+uv_sha256_x86_64_gnu: "0bfe1e1319fcf977189b2cae1e39de6525f9412714a580b5c6d209d03e7dceab"
+uv_sha256_aarch64_gnu: "9c7ffc5ef480251577f6388ef1c09b5d717a61df5b23bdbd03ebf63ee9102767"
