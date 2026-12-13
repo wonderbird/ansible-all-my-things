@@ -225,11 +225,11 @@ completion.
   installs the latest available build-tools version; it does not
   attempt to match the build-tools version to the platform API level.
 - Q: How are cmdline-tools acquired? → A: The download URL contains a
-  build number that changes per release. The build number and SHA-256
+  build number that changes per release. The build number and SHA-1
   checksum are exposed as role variables in `defaults/main.yml` and
-  bumped manually when a new version is needed. Both values are listed
-  at
-  <https://developer.android.com/studio/index.html#command-line-tools-only>.
+  refreshed by the version-update playbook when a new version is needed.
+  Both values are listed in Google's SDK repository index,
+  <https://dl.google.com/android/repository/repository2-3.xml>.
 
 ### Session 2026-03-31
 

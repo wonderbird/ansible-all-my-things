@@ -80,8 +80,8 @@ fetch task directory for where their upstream versions come from, and states
 the known constraints and how to run it.
 
 **Why this priority**: Documentation prevents future maintainers from needing to
-reverse-engineer the mechanism and ensures known limitations (such as HTML
-scraping fragility) are visible.
+reverse-engineer the mechanism and ensures known limitations (such as the
+SHA-1-only digest for Android) are visible.
 
 **Independent Test**: A new maintainer unfamiliar with the feature can read the
 concept document and successfully run the update playbook without additional
@@ -93,7 +93,7 @@ guidance.
    **Then** they can identify the upstream source for every tracked tool.
 2. **Given** the concept document exists, **When** a maintainer reads it,
    **Then** they understand which constraints apply (unauthenticated API limits,
-   HTML scraping risk, and where each tool's checksum comes from).
+   the SHA-1-only Android digest, and where each tool's checksum comes from).
 
 ---
 
@@ -101,8 +101,9 @@ guidance.
 
 - What happens when an upstream source returns an unexpected version format that
   cannot be parsed?
-- What happens when the Android developer page changes its structure and HTML
-  scraping breaks?
+- What happens when the Android SDK repository index changes its structure and
+  the parse no longer finds exactly one stable `cmdline-tools;latest` package
+  with one Linux archive and one SHA-1?
 - What happens when all pinned versions are already current — does the update
   playbook complete cleanly without modifying files?
 - What happens when the SDKMAN API returns multiple patch versions for the same
@@ -127,7 +128,7 @@ guidance.
   enumeration or the fetch logic is not permitted.
 - **FR-007**: The update logic for Android SDK command-line tools MUST be
   isolated in a separate task file, distinct from the shared fetch tasks, to
-  contain the risk of HTML scraping fragility.
+  contain the risk of the index format changing.
 - **FR-008**: The update playbook MUST run on the control node (localhost)
   without requiring a connection to any managed host.
 - **FR-009**: Concept documentation MUST be created in `docs/architecture/`
@@ -157,12 +158,13 @@ is worth more to anyone citing one than a gapless sequence.
 - **Version Pin**: A key-value pair in a role defaults file that specifies the
   exact version of a tool to install. May be paired with a checksum.
 - **Checksum**: A hash value paired with a version pin, used to verify download
-  integrity. Every tracked tool is verified by SHA-256; the source of the
-  digest varies by tool (a release manifest, a published checksum file, the
-  download page, or the downloaded artefact).
+  integrity. Every tracked tool is verified by SHA-256, except the Android
+  cmdline-tools, whose upstream publishes only SHA-1; the source of the digest
+  varies by tool (a release manifest, a published checksum file, a repository
+  index, or the downloaded artefact).
 - **Upstream Source**: The authoritative external location from which the latest
   version of a tool is fetched. Each tool has exactly one upstream source
-  (structured API or HTML page).
+  (a structured API, feed or index).
 - **Tracked Tool**: A tool whose version pin is managed by the update playbook.
   Declared as one entry of the tool registry, which names the role, the upstream
   source, the digests the tool needs and the pins it writes. The registry is the
@@ -193,8 +195,9 @@ is worth more to anyone citing one than a gapless sequence.
 - Java tracking follows same-major patch strategy: latest patch release of the
   currently pinned major version. Major version upgrades remain a manual
   decision.
-- Android SDK command-line tools version and checksum are sourced from the
-  Android developer HTML page; the scraping is isolated per FR-007. The
-  checksum is the SHA-256 published on that page.
+- Android SDK command-line tools version and checksum are sourced from
+  Google's SDK repository index; the parsing is isolated per FR-007. The
+  checksum is the SHA-1 listed there, the only digest Google publishes for the
+  archive.
 - The SDKMAN REST API is used for Java version discovery — the `sdk` CLI is not
   required on the control node.

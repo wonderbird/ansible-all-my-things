@@ -51,17 +51,18 @@ section Requirements.
 - GitHub API access is unauthenticated — the 60 requests/hour rate
   limit is sufficient for manual maintenance runs but must be handled
   explicitly.
-- Android cmdline-tools are read by HTML scraping of the developer
-  download page; see Open Points for the fragility this carries and a
-  structured alternative.
+- Android cmdline-tools are read from Google's SDK repository index, a
+  structured XML document and the only source that names both the build
+  number and a digest.
 - Java tracking follows a same-major patch strategy: the latest patch
   release of the currently pinned major version. Major version upgrades
   remain a manual decision.
-- The Android cmdline-tools digest is the SHA-256 that Google publishes
-  on the developer download page. The fetch accepts only a single,
-  complete 64-hex value from the Linux row; any other format, several
-  values, or a value from another platform's row fails the fetch, so a
-  change on the page stops the run instead of writing a wrong pin.
+- The Android cmdline-tools digest is the SHA-1 that the index lists for
+  the Linux archive of the stable `cmdline-tools;latest` package; the
+  index publishes no stronger digest. The fetch accepts only one
+  unambiguous, complete SHA-1 for that archive; anything else fails the
+  fetch, so a change to the index stops the run instead of writing a
+  wrong pin.
 - `community.general.version_sort` is already present in
   `requirements.yml` — no new dependency.
 
@@ -70,8 +71,8 @@ section Requirements.
 | Option | Assessment |
 | ------ | ---------- |
 | Shell scripts per tool | No idempotency guarantees; duplicates logic; no Ansible integration |
-| Single playbook with per-tool tasks inline | All fetch logic inline; cannot isolate the HTML-scraping fragility in its own task file |
-| One playbook driven by a tool registry, with shared task files | One copy of the fetch logic and one enumeration of the tools; the scraping stays isolated; follows project convention; chosen |
+| Single playbook with per-tool tasks inline | All fetch logic inline; cannot isolate the fragile Android index parsing in its own task file |
+| One playbook driven by a tool registry, with shared task files | One copy of the fetch logic and one enumeration of the tools; the parsing stays isolated; follows project convention; chosen |
 | Role wrapping fetch logic | Adds indirection with no reuse benefit; violates Principle IV (YAGNI) |
 
 ### Chosen Solution
@@ -98,7 +99,7 @@ playbooks/update-versions/
 │   ├── apply-tool.yml
 │   ├── resolve-checksum.yml
 │   ├── fetch-*.yml
-│   ├── parse-android-page.yml
+│   ├── parse-android-index.yml
 │   ├── write-pins.yml
 │   ├── record-tool-failure.yml
 │   └── report-update-failures.yml
@@ -269,8 +270,7 @@ that ran before.
 - GitHub Releases API: <https://docs.github.com/en/rest/releases/releases#get-the-latest-release>
 - Obsidian desktop release feed: <https://raw.githubusercontent.com/obsidianmd/obsidian-releases/master/desktop-releases.json>
 - SDKMAN REST API: <https://api.sdkman.io/2/candidates/java/linuxx64/versions/all>
-- Android developer page: <https://developer.android.com/studio#command-line-tools-only>
-- Android SDK repository manifest: <https://dl.google.com/android/repository/repository2-3.xml>
+- Android SDK repository index: <https://dl.google.com/android/repository/repository2-3.xml>
 
 ---
 
@@ -478,15 +478,15 @@ be read and ignored.
 
 ### Open Points
 
-- **Android HTML scraping fragility**: `fetch-android-version.yml`
-  parses the developer download page via regex. If Google restructures
-  the page, the regex will break. Google also serves an XML repository
-  manifest that lists the cmdline-tools archives with build numbers, but
-  only with SHA-1 digests (see Sources), while the page publishes SHA-256.
-  Replacing the scraping with the manifest therefore trades digest
-  strength for a structured source; that choice is open. The page parsing
-  lives in its own task file, `parse-android-page.yml`, so a network-free
-  harness can exercise it on fixture pages.
+- **Android SHA-1-only digest**: Google's SDK repository index (see
+  Sources) is the only place Google publishes a digest for the
+  cmdline-tools archive, and it publishes only SHA-1, which is weaker
+  than SHA-256 against deliberate collisions. The role accepts it; see
+  [`roles/android_studio/DESIGN.md`](../../roles/android_studio/DESIGN.md)
+  for why. It is open for review if Google starts publishing a stronger
+  digest. The index parsing lives in its own task file,
+  `parse-android-index.yml`, so a network-free harness can exercise it on
+  fixture indexes.
 - **Unauthenticated GitHub API**: The 60 requests/hour limit is
   sufficient for manual runs. If CI integration is added, a GitHub
   token should be introduced to raise the limit to
@@ -507,7 +507,7 @@ be read and ignored.
 - **Per-role targeting**: Add optional role-filtering to update only
   a subset of tools in a single run.
 - **Checksum algorithm expansion**: `resolve-checksum.yml` produces
-  SHA-256 digests. A tool whose upstream publishes its digest on the
-  page its version is read from takes it from its own fetch results
-  instead, as Android does. A tool needing a further algorithm would add
-  a checksum kind there.
+  SHA-256 digests. A tool whose upstream publishes its digest in the
+  source its version is read from takes it from its own fetch results
+  instead, as Android does with the SHA-1 from its index. A tool needing
+  a further algorithm would add a checksum kind there.

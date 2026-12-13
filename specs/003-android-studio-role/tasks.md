@@ -121,12 +121,11 @@ start to completion. See `quickstart.md` — SDK validation test.
 
 - [x] T007 [US4] Create
   `roles/android_studio/defaults/main.yml` with SPDX header,
-  `android_cmdlinetools_build: "11076708"` and
-  `android_cmdlinetools_sha256: "2d2d50857e4eb553af5a6dc3ad507a17adf43d115264b1afc116f95c92e5e258"`
+  the pins `android_cmdlinetools_build` and `android_cmdlinetools_sha1`
 - [x] T008 [US4] Add task to download cmdline-tools ZIP once
   to `/tmp/commandlinetools-linux-{{ android_cmdlinetools_build }}_latest.zip`
   using `ansible.builtin.get_url`
-  with `checksum: "sha256:{{ android_cmdlinetools_sha256 }}"`;
+  with `checksum: "sha1:{{ android_cmdlinetools_sha1 }}"`;
   idempotent via `creates:` guard
 - [x] T009 [US4] Add task to create `~/Android/Sdk` directory
   per user in `login_user_names` using

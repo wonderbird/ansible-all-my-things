@@ -34,7 +34,7 @@ to planning
 
 - Spec informed by detailed ansible-technical-coach session. All decisions
   traced to explicit choices made in conversation.
-- Android HTML scraping risk acknowledged in edge cases and FR-007.
+- Android index-format risk acknowledged in edge cases and FR-007.
 - First increment scope explicitly bounded in assumptions: no GitHub Actions,
   no per-role targeting, no auto-commit.
 - Java same-major patch strategy decision recorded in assumptions.

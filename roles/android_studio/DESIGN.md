@@ -84,12 +84,19 @@ as an idempotency guard.
 `latest` token. The role detects the current latest versions at runtime
 by parsing `sdkmanager --list --channel=0` output.
 
-### SHA-256 Checksum from the Download Page
+### SHA-1 Checksum from the SDK Repository Index
 
-The cmdline-tools ZIP is verified against the SHA-256 that Google publishes
-next to it on the Android Studio download page. Google's XML package index
-publishes only a SHA-1 for the same ZIP, so the page is the source of the
-stronger digest.
+The cmdline-tools ZIP is verified against the SHA-1 that Google's SDK
+repository index lists for the Linux archive. The Android Studio download
+page publishes neither a build number nor a digest, so the index is the only
+place Google publishes a digest for the ZIP, and it publishes only SHA-1.
+
+SHA-1 is weaker than SHA-256 against deliberate collisions. The role accepts
+this: the download URL and the digest both come from Google over TLS, so the
+digest guards against a corrupted or incomplete download rather than against
+a forged archive. A stronger digest would require computing a SHA-256 of a
+download that is trusted only because it arrived over TLS. That adds no
+assurance beyond TLS itself, so the alternative was rejected.
 
 ## Per-User Provisioning
 

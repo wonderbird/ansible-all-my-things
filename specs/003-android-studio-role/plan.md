@@ -82,7 +82,7 @@ directory (internal automation, no external interfaces).
 
 ```text
 roles/android_studio/
-├── defaults/main.yml    # Role variables (build number + SHA-256)
+├── defaults/main.yml    # Role variables (build number + SHA-1)
 ├── meta/main.yml        # Role metadata (author, license, Ansible version)
 └── tasks/main.yml       # Snap install + SDK pre-provisioning tasks
 
@@ -123,13 +123,13 @@ dependencies: []
 ```yaml
 #SPDX-License-Identifier: MIT-0
 ---
-# Build number and SHA-256 checksum for Android SDK command-line tools.
-# Both values are listed at:
-#   https://developer.android.com/studio/index.html#command-line-tools-only
+# Build number and SHA-1 checksum for Android SDK command-line tools.
+# Both values are listed for the Linux archive of the cmdline-tools packages in:
+#   https://dl.google.com/android/repository/repository2-3.xml
 # Download URL pattern:
 #   https://dl.google.com/android/repository/commandlinetools-linux-{build}_latest.zip
-android_cmdlinetools_build: "11076708"
-android_cmdlinetools_sha256: "2d2d50857e4eb553af5a6dc3ad507a17adf43d115264b1afc116f95c92e5e258"
+android_cmdlinetools_build: "<build number>"
+android_cmdlinetools_sha1: "<40-hex SHA-1 of that build's Linux archive>"
 ```
 
 ### SDK Pre-Provisioning Design (User Story 4)
@@ -143,7 +143,7 @@ each developer's SDK directory.
 1. **Download cmdline-tools** — `ansible.builtin.get_url` fetches
    `commandlinetools-linux-{{ android_cmdlinetools_build }}_latest.zip`
    to `/tmp/commandlinetools-linux-{{ android_cmdlinetools_build }}_latest.zip`
-   with `checksum: "sha256:{{ android_cmdlinetools_sha256 }}"`.
+   with `checksum: "sha1:{{ android_cmdlinetools_sha1 }}"`.
    Idempotent via `creates:`.
 
 **Per user in `login_user_names`:**

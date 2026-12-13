@@ -73,21 +73,23 @@ same API shape.
 
 ## Android SDK Command-Line Tools
 
-**Decision**: Scrape `https://developer.android.com/studio`. Isolate in
+**Decision**: Read Google's SDK repository index,
+`https://dl.google.com/android/repository/repository2-3.xml`: the Linux archive
+of the `cmdline-tools;latest` package on the stable channel. Isolate in
 `fetch-android-version.yml` (separate file, named by the android registry
-entry) per FR-007.
+entry) per FR-007, with the parsing in `parse-android-index.yml`.
 
-**Rationale**: HTML scraping of the download page was chosen; isolation limits
-blast radius if Google restructures the page.
+**Rationale**: The Android developer download page publishes neither the build
+number nor a digest, so the index is the only source of both. It is structured,
+so regular expressions scoped to the elements read are enough and no XML
+library is needed on the control node. Isolation limits blast radius if Google
+restructures the index.
 
-**Alternatives**: Google's XML repository manifest lists the same archives and
-digests; it is recorded as an open point in
-`docs/architecture/version-update-playbooks.md`.
-
-**Checksum**: the SHA-256 published next to the Linux archive on the page. The
-parse accepts only one complete 64-hex value from the Linux row and fails on
-anything else, so a change of the page's checksum format stops the run instead
-of writing a wrong pin. The XML manifest publishes SHA-1 only.
+**Checksum**: the SHA-1 that the index lists for the Linux archive, the only
+digest Google publishes for it. The parse accepts only one unambiguous,
+complete SHA-1 and fails on anything else, so a change of the index stops the
+run instead of writing a wrong pin. Why the role accepts SHA-1 is explained in
+`roles/android_studio/DESIGN.md`.
 
 ---
 

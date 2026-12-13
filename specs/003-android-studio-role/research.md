@@ -94,19 +94,20 @@ snap does not expose `sdkmanager` at a known path.
 
 ## Decision 5 — cmdline-tools build number
 
-**Decision**: Expose the build number and SHA-256 checksum as role
+**Decision**: Expose the build number and SHA-1 checksum as role
 variables `android_cmdlinetools_build` and
-`android_cmdlinetools_sha256` in `defaults/main.yml`. The URL is
+`android_cmdlinetools_sha1` in `defaults/main.yml`. The URL is
 constructed as
 `https://dl.google.com/android/repository/commandlinetools-linux-{build}_latest.zip`.
 The download task validates the checksum via
-`checksum: "sha256:{{ android_cmdlinetools_sha256 }}"`.
+`checksum: "sha1:{{ android_cmdlinetools_sha1 }}"`.
 
 **Rationale**: There is no stable "latest" URL from Google. Role
-variables are the simplest approach (§IV); values are bumped manually
-when a new version is needed. Both the build number and SHA-256
-checksum are listed at
-<https://developer.android.com/studio/index.html#command-line-tools-only>.
+variables are the simplest approach (§IV); the version-update playbook
+refreshes the values when a new version is needed. Both the build number and
+the SHA-1 checksum are listed in Google's SDK repository index,
+<https://dl.google.com/android/repository/repository2-3.xml>. SHA-1 is the
+only digest Google publishes for the archive.
 
 **Alternatives considered**:
 
