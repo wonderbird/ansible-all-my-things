@@ -332,6 +332,56 @@ hardening pass.
 
 ---
 
+## TD-009 — Google publishes SHA-1 for cmdline-tools, not SHA-256
+
+- **Category:** Accepted Risk
+- **Severity:** Medium
+- **Affected file(s):**
+  - [roles/android_studio/defaults/main.yml](../../../roles/android_studio/defaults/main.yml)
+  - [roles/android_studio/tasks/main.yml](../../../roles/android_studio/tasks/main.yml)
+  - [playbooks/update-versions/tasks/parse-android-index.yml](../../../playbooks/update-versions/tasks/parse-android-index.yml)
+- **Date added:** 2026-04-03
+
+### TD-009: Description
+
+Google's Android SDK repository index
+(`https://dl.google.com/android/repository/repository2-3.xml`) is the only
+place Google publishes a digest for the cmdline-tools ZIP, and it publishes
+a SHA-1 only. The Android Studio download page names neither the build nor
+a digest. SHA-1 is cryptographically broken for collision resistance: a
+motivated attacker who can influence Google's CDN could in theory produce a
+malicious ZIP with the same SHA-1 checksum as the legitimate one.
+
+The `android_studio` role uses `checksum: "sha1:…"` in the `get_url` task,
+matching the only checksum Google publishes. There is no SHA-256
+alternative available from the trusted source.
+
+### TD-009: Mitigation
+
+HTTPS transport to `dl.google.com` provides the primary protection against
+in-transit substitution. The SHA-1 checksum guards against storage
+corruption only. This is the same HTTPS-transport-only trust model accepted
+for TD-007 (Google's Chrome signing key).
+
+The risk is further constrained by the developer-workstation threat model:
+exploiting a SHA-1 collision against Google's CDN is a nation-state-level
+capability and outside the realistic threat model for a personal workstation
+provisioning tool.
+
+### TD-009: Ideas for solution
+
+- Monitor whether Google publishes a SHA-256 checksum for future
+  cmdline-tools builds and switch to it when available.
+- Computing our own SHA-256 was rejected; see
+  [roles/android_studio/DESIGN.md](../../../roles/android_studio/DESIGN.md).
+
+### TD-009: Status
+
+Open — accepted risk. Revisit when Google publishes SHA-256 checksums for
+cmdline-tools downloads.
+
+---
+
 ## TD-010 — `destination_beneath_home` used as arcroot anchor, not destination
 
 - **Category:** Technical Debt

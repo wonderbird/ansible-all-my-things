@@ -1,0 +1,48 @@
+# SPDX-License-Identifier: MIT-0
+---
+# Test harness for ../tasks/parse-android-index.yml. Runs on localhost, needs no
+# vault and reaches no network: each case parses a fixture index from
+# fixtures/android-index/.
+#
+# Run from the repository root:
+#   ANSIBLE_CONFIG=playbooks/update-versions/tests/ansible.cfg \
+#     ansible-playbook playbooks/update-versions/tests/test-android-index-parse.yml
+#
+# The parser must accept only one complete lowercase 40-hex SHA-1 from the
+# Linux archive of the stable cmdline-tools;latest package. Every fixture also
+# holds a versioned cmdline-tools package with another build and digest before
+# `latest`, so a parser that reads the wrong package fails case 1.
+
+- name: Parse every Android fixture index and check the outcome
+  hosts: localhost
+  gather_facts: false
+  vars:
+    _fixture_dir: "{{ playbook_dir }}/fixtures/android-index"
+    _expected_build: "12345678"
+    _expected_sha1: "9b5a3c2e1d0f4a6b8c7d9e0f1a2b3c4d5e6f7a8b"
+    _cases:
+      - {id: 1-live-like, expect: pass}
+      - {id: 2-no-latest-package, expect: "found 0 cmdline-tools;latest packages"}
+      - {id: 3-two-latest-packages, expect: "found 2 cmdline-tools;latest packages"}
+      - {id: 4-not-stable-channel, expect: "not on the stable channel"}
+      - {id: 5-no-linux-archive, expect: "has 0 Linux archives"}
+      - {id: 6-two-linux-archives, expect: "has 2 Linux archives"}
+      - {id: 7-unversioned-url, expect: "found 0 commandlinetools-linux build numbers"}
+      - {id: 8-sha256-checksum, expect: "40-hex sha1"}
+      - {id: 9-uppercase-sha1, expect: "40-hex sha1"}
+      - {id: 10-truncated-sha1, expect: "40-hex sha1"}
+      - {id: 11-two-checksums, expect: "40-hex sha1"}
+      - {id: 12-ripemd160-checksum, expect: "40-hex sha1"}
+      - {id: 13-newline-sha1, expect: "40-hex sha1"}
+      - {id: 14-two-urls, expect: "found 2 commandlinetools-linux build numbers"}
+  tasks:
+    - name: Run each parse case
+      ansible.builtin.include_tasks: android-index-parse-case.yml
+      loop: "{{ _cases }}"
+      loop_control:
+        loop_var: _case
+        label: "{{ _case.id }}"
+
+    - name: Report the harness result
+      ansible.builtin.debug:
+        msg: "android index parse harness: {{ _cases | length }} cases behaved as expected"

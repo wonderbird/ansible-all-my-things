@@ -33,7 +33,8 @@ git diff roles/*/defaults/main.yml
 
 - GitHub API requests are unauthenticated (60 requests/hour limit — sufficient
   for manual runs)
-- Android cmdline-tools version is scraped from an HTML page; if Google
-  restructures the page the task will fail with a clear error
+- Android cmdline-tools version and SHA-1 are read from Google's SDK
+  repository index; if Google restructures the index the task will fail with a
+  clear error. The index publishes only SHA-1 for the archive.
 - Java tracking updates the latest patch of the currently pinned major version;
   major version upgrades require a manual defaults edit

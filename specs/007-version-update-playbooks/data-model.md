@@ -34,7 +34,7 @@ A hash value paired with a Version Pin, used to verify download integrity.
 | Field | Description |
 |-------|-------------|
 | `key` | Ansible variable name (maps to an entry of the tool's `pins` list) |
-| `algorithm` | `sha256` |
+| `algorithm` | `sha256`, except the Android cmdline-tools, whose upstream publishes only `sha1` |
 | `current_value` | Hash currently in the defaults file |
 | `latest_value` | Hash fetched from upstream at update time |
 
@@ -54,7 +54,7 @@ fetched.
 | `url` | Endpoint or page URL |
 | `version_field` | Path to version value in response |
 | `checksum_field` | Path to checksum value in response (null if not provided by source) |
-| `notes` | Constraints or known fragility (e.g. HTML scraping for Android) |
+| `notes` | Constraints or known fragility (e.g. the Android index publishes only SHA-1) |
 
 Which source each tool uses is recorded in its registry entry (`fetch.file`,
 `fetch.args`).
