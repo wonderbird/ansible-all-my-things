@@ -3,7 +3,7 @@
 # Pinned rtk release tag (v-prefixed). See
 # https://github.com/rtk-ai/rtk/releases for available versions.
 # Updated automatically by playbooks/update-versions/perform-updates.yml.
-rtk_version: "v1.3.0"
+rtk_version: "v1.4.0"
 
 # Maps an Ansible architecture fact to the full rtk release asset filename.
 # Note the asymmetric target triples: x86_64 ships a musl build, aarch64 a
@@ -19,5 +19,5 @@ rtk_platform_map:
 # truncate and give the wrong hash):
 #   curl -sL https://github.com/rtk-ai/rtk/releases/download/<tag>/<asset> -o /tmp/rtk.tar.gz
 #   sha256sum /tmp/rtk.tar.gz
-rtk_sha256_x86_64_musl: "cdef84131115926a1a9c42aa4ec24cdadfac430d757f90424d3c07876aa83163"
-rtk_sha256_aarch64_gnu: "85f401e991136827a447fa0e0441cf85e69d5ef0b2a99d94a825a9fae3b2192b"
+rtk_sha256_x86_64_musl: "de84bd34266d0bcf78b7a33c94e603611ad29df3eacf8cc24cec411466d141c9"
+rtk_sha256_aarch64_gnu: "cc57c1abe7d087bbcc161143d77551f1040ca07012d94d934d13f9db4f5c09f6"
