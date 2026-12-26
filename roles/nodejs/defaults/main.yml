@@ -7,7 +7,7 @@
 #
 # Uses the node_ prefix (matching node_platform_map/node_stat below), NOT
 # nodejs_* -- corrects a naming mismatch found in bd issue m0av.3's text.
-node_version: "v26.15.0"
+node_version: "v26.15.1"
 
 # Maps an Ansible architecture fact to the nodejs.org release archive's
 # platform fragment.
@@ -20,5 +20,5 @@ node_platform_map:
 # file first -- pipe-only sha256sum can truncate and give the wrong hash):
 #   curl -sL https://nodejs.org/dist/<version>/node-<version>-linux-<arch>.tar.gz -o /tmp/node.tar.gz
 #   sha256sum /tmp/node.tar.gz
-node_sha256_x64: "a531f5c08156828506cb0db029ef0ed4c4411482a2961763bcb1408ff2dbc0c0"
-node_sha256_arm64: "7fee839b2ac4e5f1ed4cf56c2e484b317e9ca8e06b7829fa10ba465a98251e67"
+node_sha256_x64: "1866b4e5a0116e006cdffd40c32980429760613406df18fa5e8900efd0a662cd"
+node_sha256_arm64: "445cbe20f8dd106dabd470c81bcb0f7758684dac81dc2b68dffcb8af6de927b5"

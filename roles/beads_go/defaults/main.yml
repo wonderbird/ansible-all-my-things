@@ -3,7 +3,7 @@
 # Pinned bd (gastownhall/beads) release tag (v-prefixed). See
 # https://github.com/gastownhall/beads/releases for available versions.
 # Updated automatically by playbooks/update-versions/perform-updates.yml.
-beads_go_version: "v1.4.0"
+beads_go_version: "v1.4.2"
 
 # Maps Ansible architecture facts to the Go release filename fragment used by
 # bd (gastownhall/beads), which follows the {x86_64: amd64, aarch64: arm64}
@@ -17,5 +17,5 @@ beads_go_platform_map:
 # give the wrong hash):
 #   curl -sL https://github.com/gastownhall/beads/releases/download/<tag>/beads_<ver>_linux_<arch>.tar.gz -o /tmp/bd.tar.gz
 #   sha256sum /tmp/bd.tar.gz
-beads_go_sha256_amd64: "aa15ed0645ad56ccccfb152d636c88877a3b8715c5c0c4a517da72dab0b81c5d"
-beads_go_sha256_arm64: "aeeb3adf3bec5d6d85a682d6e45db42f674d0f874e4dd17b8cc75047dd233ad0"
+beads_go_sha256_amd64: "14b7d8edd3c45a1799f45bdfdfcf1a57dd85a83ec05432d9bcc8f4eb434d676b"
+beads_go_sha256_arm64: "984bb87255cba294343b22cc2e783531edf2e08842a1eb4b5568313dd80f3318"
